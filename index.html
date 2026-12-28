@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강의 일별 현황판 — 누적 구조</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --line: #e3e7ef;
+    --line-strong: #d5dae4;
+    --ink: #1f2733;
+    --ink-soft: #2c3648;
+    --muted: #5b6478;
+    --brand: #3b5bdb;
+    --brand-soft: #eef1f8;
+    --ok-bg: #e7f5ec;
+    --ok-ink: #1b6b3a;
+    --todo-bg: #fff4e0;
+    --todo-ink: #8a5a12;
+    --hold-bg: #eef0f4;
+    --hold-ink: #4b5568;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding: 28px 16px 56px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .hero {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 24px;
+  }
+  .kicker {
+    margin: 0 0 6px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.4;
+    color: #1b2436;
+  }
+  .hero p { margin: 0; color: var(--ink-soft); }
+  .meta {
+    margin: 14px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .meta strong { color: var(--ink-soft); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 18px;
+  }
+  .tabs {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    position: sticky;
+    top: 16px;
+  }
+  .tabs button {
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fbfcfe;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tabs button:hover { background: var(--brand-soft); border-color: #c9d0dd; }
+  .tabs button[aria-selected="true"] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .tabs .tab-num {
+    flex: 0 0 auto;
+    min-width: 1.4em;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--brand);
+  }
+  .tabs button[aria-selected="true"] .tab-num { color: #ffffff; }
+  .tabs button:focus-visible { outline: 3px solid #9db2e8; outline-offset: 1px; }
+
+  .panel { min-width: 0; }
+  .panel[hidden] { display: none; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--brand);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 19px;
+    line-height: 1.4;
+    color: #1b2436;
+  }
+  h2 .num {
+    display: inline-block;
+    min-width: 1.6em;
+    margin-right: 4px;
+    color: var(--brand);
+    font-size: 15px;
+  }
+  h3 {
+    margin: 22px 0 8px;
+    font-size: 16px;
+    line-height: 1.4;
+    color: #1b2436;
+  }
+  h3:first-of-type { margin-top: 4px; }
+
+  p { margin: 0 0 10px; }
+  p:last-child { margin-bottom: 0; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin: 0 0 6px; }
+  li:last-child { margin-bottom: 0; }
+  strong { color: #1b2436; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    padding: 1px 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: #f7f9fc;
+    font-size: 0.92em;
+  }
+
+  .taskline {
+    margin: 0 0 10px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #1b2436;
+  }
+  .taskline span { font-weight: 400; color: var(--muted); }
+
+  .tablewrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 0 12px;
+  }
+  table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table.wide { min-width: 760px; }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 0 0 8px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th { background: #eef2f6; color: #1b2436; font-weight: 700; }
+  tbody tr:nth-child(even) { background: #fafbfd; }
+  td.num, th.num { text-align: center; white-space: nowrap; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill.done { background: var(--ok-bg); color: var(--ok-ink); }
+  .pill.todo { background: var(--todo-bg); color: var(--todo-ink); }
+  .pill.hold { background: var(--hold-bg); color: var(--hold-ink); }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+  .number {
+    background: #f0f4f8;
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .number .label { display: block; font-size: 13px; color: var(--muted); }
+  .number .value { display: block; font-size: 22px; font-weight: 700; color: #1b2436; }
+
+  .twocol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .box {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fbfcfd;
+  }
+  .box.block { border-left: 5px solid #b9c2d0; }
+  .box.help { border-left: 5px solid #e0a33a; }
+  .box h3 { margin: 0 0 6px; font-size: 15px; }
+  .box ul { margin: 0; padding-left: 18px; }
+  .box li { margin: 0 0 4px; }
+
+  .day-select {
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--brand);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .day-select:hover { background: var(--brand-soft); }
+  .day-select[aria-pressed="true"] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+
+  .preview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+  .preview .box { background: #ffffff; }
+  .preview .box h3 { margin: 0 0 4px; font-size: 14px; }
+  .preview .box p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+
+  .placeholder {
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: #fbfcfd;
+    color: var(--muted);
+  }
+  .placeholder p { margin: 0 0 6px; }
+  .placeholder p:last-child { margin-bottom: 0; }
+
+  .note {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 8px 0 0;
+  }
+
+  .daybar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin: 0 0 12px;
+  }
+  .day-label { font-size: 13px; color: var(--muted); }
+  .day-chip {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .day-chip:hover { background: var(--brand-soft); }
+  .day-chip[aria-pressed="true"] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+  .day-chip.all { border-style: dashed; }
+  .all-button { border-style: dashed; }
+
+  .accordion {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .accordion details { border-top: 1px solid var(--line); }
+  .accordion details:first-child { border-top: 0; }
+  .accordion summary {
+    cursor: pointer;
+    padding: 10px 12px;
+    background: #fafbfd;
+    font-weight: 700;
+  }
+  .accordion details[open] summary { background: var(--brand-soft); }
+  .accordion-body { padding: 10px 12px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .tabs {
+      position: static;
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .tabs button { width: auto; white-space: nowrap; }
+    .numbers { grid-template-columns: repeat(2, 1fr); }
+    .twocol, .preview { grid-template-columns: 1fr; }
+    table { min-width: 520px; }
+    table.wide { min-width: 680px; }
+    th, td { padding: 8px 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <p class="kicker">Agent Team PoC · 강의 일별 현황판</p>
+    <h1>매일 강의 내용, 누적 현황판</h1>
+    <p>매일 강의 1건을 정리해 3번 요약, 4번 막힌 것과 도움, 5번 결과물 링크에 쌓고, 2번 로드맵이나 상단 날짜 칩에서 날짜를 눌러 그날 내용을 보거나 '전체 누적'으로 Day2→Day6을 이어서 보는 구조예요. 지금은 Day 5 현황판을 갱신했어요.</p>
+    <p class="meta">기준 자료 <strong>memo.txt</strong> · <strong>agents-plan.md</strong> · <strong>topic.html</strong>(없으면 <strong>draft.md</strong>) · 담당 <strong>문서 담당</strong> · 2026-12-28 · Day 5 갱신</p>
+  </div>
+
+  <div class="daybar" aria-label="날짜 선택">
+    <span class="day-label">날짜 선택</span>
+    <button type="button" class="day-chip" data-day="2" aria-pressed="true">Day2 (12-22)</button>
+    <button type="button" class="day-chip" data-day="3" aria-pressed="false">Day3 (12-23)</button>
+    <button type="button" class="day-chip" data-day="4" aria-pressed="false">Day4 (12-24)</button>
+    <button type="button" class="day-chip" data-day="5" aria-pressed="false">Day5 (12-28)</button>
+    <button type="button" class="day-chip" data-day="6" aria-pressed="false">Day6 (날짜 미기재)</button>
+    <button type="button" class="day-chip all" data-day="all" aria-pressed="false">전체 누적</button>
+  </div>
+
+  <div class="layout">
+    <nav class="tabs" role="tablist" aria-label="강의 일별 현황판 항목">
+      <button type="button" role="tab" id="tab1" aria-controls="panel1" aria-selected="true"><span class="tab-num">1</span>목표</button>
+      <button type="button" role="tab" id="tab2" aria-controls="panel2" aria-selected="false"><span class="tab-num">2</span>로드맵</button>
+      <button type="button" role="tab" id="tab3" aria-controls="panel3" aria-selected="false"><span class="tab-num">3</span>Day별 요약</button>
+      <button type="button" role="tab" id="tab4" aria-controls="panel4" aria-selected="false"><span class="tab-num">4</span>막힌 것과 도움</button>
+      <button type="button" role="tab" id="tab5" aria-controls="panel5" aria-selected="false"><span class="tab-num">5</span>결과물 링크</button>
+    </nav>
+
+    <div>
+      <section class="card panel" id="panel1" role="tabpanel" aria-labelledby="tab1" tabindex="0">
+        <h2 id="sec1"><span class="num">1.</span>목표</h2>
+        <p>매일 강의 1건을 정리해 핵심 3개와 md 위키 데이터, 결과물 링크를 남기는 것이 목표예요. Day 2는 주제정의 단계로, 요구사항 7가지와 성공 기준, 5개 담당을 확정했어요.</p>
+
+        <h3>요구사항 7가지</h3>
+        <div class="tablewrap">
+          <table>
+            <caption>요구사항 · 내용 · 상태</caption>
+            <thead>
+              <tr><th scope="col">항목</th><th scope="col">내용</th><th scope="col" class="num">상태</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1. 사용자</td><td>교육자료를 정리하는 교육 담당자(본인 또는 팀 동료)</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>2. 목적</td><td>AX 컨설턴트 과정 교육 내용을 AX 컨설팅 프로젝트용 표준 방법론으로 만들고, 절차·프롬프트·처리 내용을 md로 정리하며 서브에이전트로 처리</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>3. 입력</td><td>하루 수업의 교육 내용이나 강의 자료 1건(텍스트)</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>4. 출력</td><td>핵심 개념·절차·프롬프트 3개를 고른 md 위키 데이터와 결과 화면</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>5. 제약조건</td><td>외부 라이브러리 없이, 입력은 가상 자료로, 하루 1건 단위로 처리</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>6. 성공 기준</td><td>수업 1건에서 핵심 3개가 담긴 md 위키 데이터를 30분 안에 확인</td><td class="num"><span class="pill done">정함</span></td></tr>
+              <tr><td>7. 제외 범위</td><td>실제 수업 데이터 대신 가상 자료로 연습하고, 자동 배포·다른 과목 확장은 하지 않으며, 선택 기준은 이번 방법론 안에서만 정함</td><td class="num"><span class="pill done">정함</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>성공 기준</h3>
+        <div class="tablewrap">
+          <table>
+            <caption>지표 · 지금 값 · 목표 값 · 재는 방법</caption>
+            <thead>
+              <tr><th scope="col">지표</th><th scope="col">지금 값</th><th scope="col">목표 값</th><th scope="col">재는 방법</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>핵심 개념·절차·프롬프트 3개 포함</td><td>0개</td><td>3개</td><td>수업 1건 입력 후 결과물의 3개 항목 확인</td></tr>
+              <tr><td>md 위키 데이터 저장</td><td>0건</td><td>1건</td><td>결과물의 md 파일 생성 여부 확인</td></tr>
+              <tr><td>확인 시간</td><td>아직</td><td>30분 이내</td><td>사람이 결과를 읽고 확인하는 시간 측정</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>누적 기준</h3>
+        <ul>
+          <li><strong>매일 1건</strong> — 하루 강의 1건을 입력으로 받아 정리해요.</li>
+          <li><strong>3개</strong> — 핵심 개념·절차·프롬프트 3개를 골라요.</li>
+          <li><strong>1건</strong> — md 위키 데이터 1건을 저장해요.</li>
+          <li><strong>30분 이내</strong> — 사람이 결과를 읽고 확인하는 시간을 재요.</li>
+        </ul>
+        <p class="note">Day 2는 주제정의 단계라 실제 요약 실행 전 기준이에요. 실행 후 값은 Day 3에서 갱신해요.</p>
+        <p class="note">재수행: 2026-12-28 — index 화면 구조를 목표·로드맵·Day별 요약·막힌 것과 도움·결과물 링크로 바꾸고, Day 2 내용을 다시 확인했어요.</p>
+      </section>
+
+      <section class="card panel" id="panel2" role="tabpanel" aria-labelledby="tab2" tabindex="0" hidden>
+        <h2 id="sec2"><span class="num">2.</span>로드맵</h2>
+        <p>날짜를 누르거나 상단 칩을 누르면 3번 Day별 요약으로 열리고, 4·5번 내용도 그 날짜로 바뀌어요. '전체 누적'을 누르면 Day2→Day6이 이어져요. 지금은 Day2/Day3/Day4가 완료이고, Day5는 예정이에요.</p>
+
+        <div class="tablewrap">
+          <table>
+            <caption>목표 · 확인할 것 · 상태 · 선택 (Day 2~6)</caption>
+            <thead>
+              <tr><th scope="col">목표</th><th scope="col">확인할 것</th><th scope="col">상태</th><th scope="col">선택</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Day 2 (2026-12-22) — 주제와 에이전트 팀</td>
+                <td>5개 담당, 인터뷰 5문항, 요구사항 7, 초안 7, topic.html 7항목, 리뷰 수정 0</td>
+                <td><span class="pill done">완료</span></td>
+                <td><button type="button" class="day-select" data-day="2" aria-pressed="true">선택</button></td>
+              </tr>
+              <tr>
+                <td>Day 3 (2026-12-23) — 검수 단위로 나눠 맡기기</td>
+                <td>작업 3개 표, 실행·검수·재검수, 인터뷰 스킬 정리</td>
+                <td><span class="pill done">완료</span></td>
+                <td><button type="button" class="day-select" data-day="3" aria-pressed="false">선택</button></td>
+              </tr>
+              <tr>
+                <td>Day 4 (2026-12-24) — 채점하고 고치기</td>
+                <td>테스트 10건, 지표 4개, 개선점/다음 단계</td>
+                <td><span class="pill done">완료</span></td>
+                <td><button type="button" class="day-select" data-day="4" aria-pressed="false">선택</button></td>
+              </tr>
+              <tr>
+                <td>Day 5 (2026-12-28) — GitHub에 올리고 발표 준비</td>
+                <td>GitHub 등록/push/pull/PR/revert/restore, 발표 준비</td>
+                <td><span class="pill todo">예정</span></td>
+                <td><button type="button" class="day-select" data-day="5" aria-pressed="false">선택</button></td>
+              </tr>
+              <tr>
+                <td>Day 6 (날짜 미기재) — 발표</td>
+                <td>발표 진행과 마무리 확인</td>
+                <td><span class="pill todo">예정</span></td>
+                <td><button type="button" class="day-select" data-day="6" aria-pressed="false">선택</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Day 2~4는 교육 자료의 날짜 기준이고, Day 5는 2026-12-28이에요. Day 6은 자료에 없어 '날짜 미기재'로 두었어요.</p>
+        <p><button type="button" id="showAll" class="day-select all-button">전체 누적 보기</button></p>
+
+        <h3>선택한 날 미리보기 (3~5번)</h3>
+        <div class="preview" aria-live="polite">
+          <div class="box">
+            <h3>3. Day별 요약</h3>
+            <p id="previewSummary">Day 5 (2026-12-28): GitHub 등록/push/pull/PR/revert/restore/Pages 준비.</p>
+          </div>
+          <div class="box">
+            <h3>4. 막힌 것과 도움</h3>
+            <p id="previewBlockers">PB/PR 의미 확인. 실제 GitHub 실행은 아직.</p>
+          </div>
+          <div class="box">
+            <h3>5. 결과물 링크</h3>
+            <p id="previewLinks">5-1 GitHub 운영 3개, 5-2 위키 후보 3개(등록 md 아직), 5-3 참조 링크, 5-4 GitHub 링크 3개.</p>
+          </div>
+        </div>
+
+        <h3>누적 구조</h3>
+        <ul>
+          <li><strong>새 날 추가</strong> — 로드맵에 한 줄을 추가하고, 3~5번 탭의 그 날 내용을 채워요.</li>
+          <li><strong>날짜별 저장</strong> — 3번 요약, 4번 막힌 것과 도움, 5번 결과물 링크에 날짜별로 쌓여요.</li>
+          <li><strong>전체 누적</strong> — 3~5번의 '전체 누적' 보기나 '전체 누적' 칩에서 Day2→Day6을 순서대로 봐요.</li>
+          <li><strong>현재</strong> — 기본은 Day 5이고, Day 6은 '아직'이에요. 새 날을 만들면 누적돼요.</li>
+        </ul>
+        <p class="note">강의 내용은 하루 1건씩 만들고, 같은 구조의 3~5번 내용을 새 날마다 추가하면 돼요.</p>
+      </section>
+
+      <section class="card panel" id="panel3" role="tabpanel" aria-labelledby="tab3" tabindex="0" hidden>
+        <h2 id="sec3"><span class="num">3.</span>Day별 요약</h2>
+        <p><strong id="dayHead">Day 5 (2026-12-28) — GitHub에 올리고 발표 준비</strong> · 상태 <span id="dayStatus" class="pill todo">예정</span></p>
+
+        <div id="day2Summary">
+          <h3>3-1. 진행한 일</h3>
+          <ol>
+            <li>계획 담당·문서 담당 중심으로 5개 담당 정의 파일을 v0.14 구조(소개 → Day 2 실행 → 로드맵)로 갱신했어요.</li>
+            <li>주제 인터뷰 5문항을 추천 답과 함께 하나씩 물었고, 5개 안에 종료했어요.</li>
+            <li>요구사항 7가지를 모두 '정함'으로 확정했어요.</li>
+            <li>초안 7항목을 채우고 '아직 정리'는 없음으로 두었어요.</li>
+            <li>topic.html 7개 항목과 성공 기준 표를 만들었어요.</li>
+            <li>리뷰 담당이 숫자 없는 성공 기준과 '아직' 항목을 확인했고, 수정 요청은 없었어요.</li>
+          </ol>
+
+          <h3>3-2. 핵심 숫자</h3>
+          <div class="numbers">
+            <div class="number"><span class="label">담당</span><span class="value">5</span></div>
+            <div class="number"><span class="label">인터뷰 질문</span><span class="value">5</span></div>
+            <div class="number"><span class="label">요구사항</span><span class="value">7</span></div>
+            <div class="number"><span class="label">리뷰 수정</span><span class="value">0</span></div>
+          </div>
+
+          <h3>3-3. 문서 담당이 index.html을 만든 방법</h3>
+          <p>문서 담당은 개발 담당이 만든 요약을 기준으로 정해진 항목만 채우는 역할이에요. 이 현황판은 <code>day2-execution.md</code>의 수행 기록과 통과 기준을 기준으로, 없는 내용은 '아직'으로 두고 5번 결과물 링크에 실제 파일만 연결했어요.</p>
+          <ol>
+            <li><code>memo.txt</code>와 <code>topic.html</code>(없으면 <code>draft.md</code>)을 읽었어요.</li>
+            <li><code>day2-execution.md</code>의 수행 기록과 통과 기준을 확인했어요.</li>
+            <li>5-1은 주제별 정리, 5-2는 위키 등록 후보, 5-3은 기타 참조 순서로 구성했어요.</li>
+            <li>실제로 있는 파일만 링크하고, 없는 md는 '아직'으로 두었어요.</li>
+            <li>표는 가로 스크롤을 허용하고, 모바일에서는 탭을 옆으로 넘겨 볼 수 있게 했어요.</li>
+          </ol>
+        </div>
+
+        <div id="day3Summary">
+          <h3>3-1. 진행한 일</h3>
+          <ol>
+            <li>작업 3개 표를 만들어 후보 추출 → 핵심 3개 선정 → md 위키·결과 화면 순서로 나눴어요.</li>
+            <li>개발 담당이 <code>step-1.txt</code>, <code>step-2.csv</code>, <code>app/index.html</code>을 만들었어요.</li>
+            <li>리뷰 담당이 작업 1~3의 통과 기준을 확인해 모두 맞음으로 판정했고, 수정 없이 재검수를 마쳤어요.</li>
+            <li>인터뷰 스킬의 1회 1질문·추천 답·최대 5개·종료 조건을 Day 2 기록과 대조해 정리했어요.</li>
+          </ol>
+
+          <h3>3-2. 핵심 숫자</h3>
+          <div class="numbers">
+            <div class="number"><span class="label">작업</span><span class="value">3</span></div>
+            <div class="number"><span class="label">검수 작업</span><span class="value">3</span></div>
+            <div class="number"><span class="label">수정</span><span class="value">0</span></div>
+            <div class="number"><span class="label">인터뷰 질문</span><span class="value">5</span></div>
+          </div>
+
+          <h3>3-3. 검수·재검수 기록</h3>
+          <p><code>work/review.md</code> 기준으로 작업 1~3의 통과 기준을 확인했고, 모두 맞음이었어요. 수정/재검수 이력은 2026-12-28에 기록됐어요.</p>
+
+          <h3>3-4. 인터뷰 스킬 정리</h3>
+          <div class="tablewrap">
+            <table>
+              <caption>인터뷰 스킬 단계 · 담당 · 질문/작업 · 종료</caption>
+              <thead>
+                <tr><th scope="col">단계</th><th scope="col">사용 담당</th><th scope="col">질문/작업</th><th scope="col">종료</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1단계 주제 인터뷰</td><td>계획 담당</td><td>요구사항 7가지 확정</td><td>'아직' 2개 이하 또는 "인터뷰 끝"</td></tr>
+                <tr><td>2단계 통과 기준 인터뷰</td><td>계획 담당</td><td>통과 기준 확정</td><td>'아직' 2개 이하 또는 "인터뷰 끝"</td></tr>
+                <tr><td>4단계 평가 방법 인터뷰</td><td>평가 담당</td><td>테스트 10건 생성</td><td>'아직' 2개 이하 또는 "인터뷰 끝"</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>인터뷰 목적과 대상을 확인한 뒤 질문을 한 번에 하나만, 추천 답과 함께 물어요.</li>
+            <li>답변은 "네", 다른 한 줄, "아직" 중 하나로 받고, 숫자 가능하면 숫자로 적어요.</li>
+            <li>최대 5개 질문 안에 끝내고, '아직'이 2개 이하이거나 "인터뷰 끝"이면 종료해요.</li>
+            <li>질문·답변·결정과 일시/대상/목적을 <code>interview.md</code> 또는 <code>interview-criteria.md</code>에 기록해요.</li>
+            <li>품질 체크는 1회 1질문, 추천 답, 5개 이내, '아직' 2개 이하, 기록 여부예요.</li>
+            <li>Day 2에서는 질문 5개로 요구사항 7가지를 모두 '정함'으로 확정했어요.</li>
+          </ul>
+        </div>
+
+        <div id="day4Summary">
+          <h3>3-1. 진행한 일</h3>
+          <ol>
+            <li>테스트 케이스 10건을 만들고 1차/2차 실행을 확인했어요.</li>
+            <li>Accuracy·Precision·Recall·F1을 계산했고, 10개 체크 모두 맞음으로 100%예요.</li>
+            <li>개선점과 다음 단계를 정리했어요. 구조 중심 체크의 한계, 빈 입력/후보 2개/유사 후보 다수 추가 테스트, 자동화 테스트가 남아요.</li>
+            <li>지표 설계 방법을 지표 선택·계산식·검증 순서로 정리해 3-4에 넣었어요.</li>
+          </ol>
+
+          <h3>3-2. 핵심 숫자</h3>
+          <div class="numbers">
+            <div class="number"><span class="label">테스트</span><span class="value">10</span></div>
+            <div class="number"><span class="label">맞음</span><span class="value">10</span></div>
+            <div class="number"><span class="label">틀림</span><span class="value">0</span></div>
+            <div class="number"><span class="label">지표</span><span class="value">4</span></div>
+          </div>
+
+          <h3>3-3. 채점·해석</h3>
+          <p><code>score.md</code>의 지표별 계산식과 <code>eval-summary.md</code>의 해석을 기준으로, Accuracy/Precision/Recall/F1이 모두 100%예요. 10개 체크는 모두 '맞음'이고, 개선점과 다음 단계는 <code>eval-summary.md</code>에 있어요.</p>
+
+          <h3>3-4. 지표 설계 방법</h3>
+          <div class="tablewrap">
+            <table>
+              <caption>지표 · 계산식 · 해석</caption>
+              <thead>
+                <tr><th scope="col">지표</th><th scope="col">계산식</th><th scope="col">해석</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Accuracy</td><td>(TP+TN)/전체</td><td>전체 체크 중 맞음 비율</td></tr>
+                <tr><td>Precision</td><td>TP/(TP+FP)</td><td>통과로 본 체크 중 실제 통과 비율</td></tr>
+                <tr><td>Recall</td><td>TP/(TP+FN)</td><td>필요한 체크 중 확인한 비율</td></tr>
+                <tr><td>F1</td><td>Precision·Recall 조화평균</td><td>Precision·Recall 균형</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>지표 선택:</strong> 놓치면 안 되는 일이면 Recall 우선, 잘못 걸러 내면 안 되는 일이면 Precision 우선이에요. Accuracy만 보지 않고 Precision·Recall을 함께 봐요.</li>
+            <li><strong>설계 절차:</strong> 평가 대상/오답 비용을 정하고 → 지표 후보를 고르고 → TP/FN/FP/TN을 구분한 뒤 → 계산하고 → 해석/개선으로 이어요.</li>
+            <li><strong>검증 순서:</strong> train → valid → test로 확인하고, test 점수는 규칙을 고친 뒤 한 번만 확인해요. 3건 → 10건 → 30건 순서로 확장해요.</li>
+            <li><strong>Day 4 적용:</strong> 10건 모두 맞음 100%지만, 빈 입력·후보 2개·유사 후보 다수 같은 입력별 상황은 아직 확인하지 못했어요.</li>
+          </ul>
+        </div>
+
+        <div id="day5Summary">
+          <h3>3-1. GitHub 작업 준비</h3>
+          <ol>
+            <li>GitHub 저장소와 연결하고 토큰을 확인한 뒤, 올라가지 않아야 할 파일을 <code>.gitignore</code>에 정리해요.</li>
+            <li>변경 사항을 commit한 뒤 <code>git status</code>와 <code>gh.sh check</code>를 확인하고 push해요.</li>
+            <li>push가 거절되면 먼저 pull로 받은 뒤 다시 push하고, 충돌이 나면 임의로 고치지 않고 사용자에게 확인해요.</li>
+            <li>PR(풀 리퀘스트)은 GitHub에서 변경/리뷰/병합 흐름으로 확인해요. PB는 PR로 이해해 정리했어요.</li>
+            <li>이미 올린 기록은 revert, 아직 commit하지 않은 변경은 restore로 복구해요.</li>
+            <li>Pages 공개 주소를 확인하고 발표 준비를 해요.</li>
+          </ol>
+
+          <h3>3-2. 핵심 숫자</h3>
+          <div class="numbers">
+            <div class="number"><span class="label">GitHub 작업</span><span class="value">6</span></div>
+            <div class="number"><span class="label">PR</span><span class="value">1</span></div>
+            <div class="number"><span class="label">Pages</span><span class="value">1</span></div>
+            <div class="number"><span class="label">실제 작업</span><span class="value">0</span></div>
+          </div>
+
+          <h3>3-3. index 작성 방법</h3>
+          <p>Day5 칩/로드맵/3~5번 패널/전체 누적을 같은 날짜 구조로 두고, <code>setDay(5)</code>가 Day5 요약과 4·5번을 열게 했어요. GitHub 내용은 5-1 주제, 5-2 위키 후보, 5-3 참조 링크로 나눠요.</p>
+
+          <h3>3-4. GitHub 운영 흐름</h3>
+          <div class="tablewrap">
+            <table>
+              <caption>작업 · 뜻/명령 · 주의</caption>
+              <thead>
+                <tr><th scope="col">작업</th><th scope="col">뜻/명령</th><th scope="col">주의</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>GitHub 등록/연결</td><td><code>gh.sh start</code> 또는 <code>git remote add origin</code></td><td>토큰은 <code>github-publish/.cred</code>에만 두고 원격 주소에 넣지 않아요. <code>check</code>로 확인해요.</td></tr>
+                <tr><td>commit/push</td><td><code>git add -A</code> → <code>git commit</code> → <code>git push origin main</code></td><td>push가 거절되면 pull 후 다시 push해요. 충돌은 사용자에게 확인해요.</td></tr>
+                <tr><td>pull</td><td><code>git pull origin main --no-edit</code></td><td>CONFLICT가 나면 스스로 고치지 않고 두 내용을 보여 주고 확인해요.</td></tr>
+                <tr><td>PR(풀 리퀘스트)</td><td>GitHub PR/리뷰/병합</td><td>PB는 PR로 이해해요. 병합 전 변경/리뷰/충돌을 확인해요.</td></tr>
+                <tr><td>revert</td><td><code>git revert --no-edit HEAD</code></td><td>이미 올린 기록을 취소하는 새 기록을 만들어요. 지난 기록은 지우지 않아요.</td></tr>
+                <tr><td>restore</td><td><code>git restore --staged --worktree &lt;파일&gt;</code></td><td>아직 commit하지 않은 변경을 마지막 기록으로 복구해요. 새 파일(<code>??</code>)은 지우지 않고 확인해요.</td></tr>
+                <tr><td>Pages/공개</td><td><code>gh.sh pages</code> 또는 Settings → Pages</td><td>공개 주소를 확인하고, 준비 중이면 1~2분 뒤 열린다고 알려요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="placeholderSummary" class="placeholder" hidden>
+          <p>이 날은 아직 요약 내용이 없어요.</p>
+          <p>Day 2 자료를 참고해 3-1 진행한 일, 3-2 핵심 숫자, 3-3 index 작성 방법을 같은 구조로 채우면 돼요.</p>
+        </div>
+
+        <div id="allSummary" hidden>
+          <h3>전체 누적</h3>
+          <div class="accordion">
+            <details open>
+              <summary>Day 2 (2026-12-22) — 주제와 에이전트 팀 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>3-1.</strong> 5개 담당 갱신, 인터뷰 5문항, 요구사항 7, 초안 7, topic.html 7항목, 리뷰 수정 0.</p>
+                <p><strong>3-2.</strong> 담당 5 · 질문 5 · 요구사항 7 · 리뷰 수정 0.</p>
+                <p><strong>3-3.</strong> day2-execution.md 기준으로 실제 파일만 링크했어요.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 3 (2026-12-23) — 검수 단위로 나눠 맡기기 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>3-1.</strong> 작업 3개, 검수 3개 모두 맞음, 수정 0, 인터뷰 스킬 정리.</p>
+                <p><strong>3-2.</strong> 작업 3 · 검수 3 · 수정 0 · 질문 5.</p>
+                <p><strong>3-3.</strong> review.md 기준으로 작업 1~3 모두 맞음, 2026-12-28 기록.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 4 (2026-12-24) — 채점하고 고치기 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>3-1.</strong> 테스트 10건, 10/10, 지표 4개 100%, 개선점/다음 단계.</p>
+                <p><strong>3-2.</strong> 테스트 10 · 맞음 10 · 틀림 0 · 지표 4.</p>
+                <p><strong>3-3.</strong> score.md/eval-summary.md 기준 지표별 100%, 개선점/다음 단계.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 5 (2026-12-28) — GitHub에 올리고 발표 준비 <span class="pill todo">예정</span></summary>
+              <div class="accordion-body">
+                <p><strong>3-1.</strong> GitHub 등록/push/pull/PR/revert/restore/Pages 준비.</p>
+                <p><strong>3-2.</strong> GitHub 작업 6 · PR 1 · Pages 1 · 실제 작업 0.</p>
+                <p><strong>3-3.</strong> Day5 칩/패널/전체 누적/JS 반영 방법.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 6 (날짜 미기재) — 발표 <span class="pill todo">예정</span></summary>
+              <div class="accordion-body"><p>아직 요약 내용이 없어요. Day 2 구조를 참고해 채우면 돼요.</p></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="card panel" id="panel4" role="tabpanel" aria-labelledby="tab4" tabindex="0" hidden>
+        <h2 id="sec4"><span class="num">4.</span>막힌 것과 도움이 필요한 것</h2>
+
+        <div id="day2Blockers">
+          <div class="twocol">
+            <div class="box block">
+              <h3>4-1. 막힌 것</h3>
+              <ul>
+                <li>없음</li>
+              </ul>
+            </div>
+            <div class="box help">
+              <h3>4-2. 도움이 필요한 것</h3>
+              <ul>
+                <li>Day 3 작업 표 기준(작업 3~4개, 통과 기준) — <span class="pill hold">아직</span></li>
+                <li>Day 4 채점 기준과 정성 평가 입력 방식 — <span class="pill hold">아직</span></li>
+                <li>Day 5 GitHub 업로드와 발표 일정 — <span class="pill hold">아직</span></li>
+              </ul>
+              <p class="note" style="margin: 10px 0 0;">자료에 정해지지 않은 기준이라 추측하지 않고 '아직'으로 두었어요.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="day3Blockers">
+          <div class="twocol">
+            <div class="box block">
+              <h3>4-1. 막힌 것</h3>
+              <ul>
+                <li>없음</li>
+              </ul>
+            </div>
+            <div class="box help">
+              <h3>4-2. 도움이 필요한 것</h3>
+              <ul>
+                <li>작업 3~4개 분할 기준과 통과 기준은 <code>work/tasks.md</code>에서 확인했어요.</li>
+                <li>Day 4 채점 기준과 정성 평가 입력 방식은 아직이에요.</li>
+              </ul>
+              <p class="note" style="margin: 10px 0 0;">Day 3 작업은 기준 확인까지 끝났고, Day 4 기준은 아직이에요.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="day4Blockers">
+          <div class="twocol">
+            <div class="box block">
+              <h3>4-1. 막힌 것</h3>
+              <ul>
+                <li>없음</li>
+              </ul>
+            </div>
+            <div class="box help">
+              <h3>4-2. 도움이 필요한 것</h3>
+              <ul>
+                <li>빈 입력·후보 2개·유사 후보 다수 같은 추가 테스트 — 아직</li>
+                <li>입력-출력 자동화 테스트와 오분류 이유 기록 — 아직</li>
+              </ul>
+              <p class="note" style="margin: 10px 0 0;">Day 4 채점은 끝났고, 추가 테스트와 자동화는 다음 단계예요.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="day5Blockers">
+          <div class="twocol">
+            <div class="box block">
+              <h3>4-1. 막힌 것</h3>
+              <ul>
+                <li>PB(풀 리퀘스트) 의미 확인</li>
+              </ul>
+            </div>
+            <div class="box help">
+              <h3>4-2. 도움이 필요한 것</h3>
+              <ul>
+                <li>실제 GitHub 등록/push/pull/revert/restore는 아직</li>
+                <li>발표 일정과 결과 링크는 아직</li>
+              </ul>
+              <p class="note" style="margin: 10px 0 0;">Day5 작업 목록과 GitHub 절차는 정리했고, 실제 실행은 아직이에요.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="placeholderBlockers" class="placeholder" hidden>
+          <p>이 날은 아직 막힌 것과 도움이 필요한 내용을 채우지 않았어요.</p>
+          <p>Day 2의 4-1/4-2 구조를 참고해 날짜와 날 기준으로 채우면 돼요.</p>
+        </div>
+
+        <div id="allBlockers" hidden>
+          <h3>전체 누적</h3>
+          <div class="tablewrap">
+            <table>
+              <caption>날짜 · 막힌 것 · 도움 필요 · 상태 · 보기</caption>
+              <thead>
+                <tr><th scope="col">날짜</th><th scope="col">막힌 것</th><th scope="col">도움 필요</th><th scope="col">상태</th><th scope="col">보기</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Day 2 (2026-12-22)</td>
+                  <td>없음</td>
+                  <td>Day 3 작업 표 기준, Day 4 채점 기준, Day 5 GitHub·발표 일정 — 아직</td>
+                  <td><span class="pill done">완료</span></td>
+                  <td><button type="button" class="day-select" data-day="2" data-switch="false">보기</button></td>
+                </tr>
+                <tr>
+                  <td>Day 3 (2026-12-23)</td>
+                  <td>없음</td>
+                  <td>작업 3~4개 분할 기준 확인, Day 4 채점 기준 아직</td>
+                  <td><span class="pill done">완료</span></td>
+                  <td><button type="button" class="day-select" data-day="3" data-switch="false">보기</button></td>
+                </tr>
+                <tr>
+                  <td>Day 4 (2026-12-24)</td>
+                  <td>없음</td>
+                  <td>추가 테스트·자동화 — 아직</td>
+                  <td><span class="pill done">완료</span></td>
+                  <td><button type="button" class="day-select" data-day="4" data-switch="false">보기</button></td>
+                </tr>
+                <tr>
+                  <td>Day 5 (2026-12-28)</td>
+                  <td>PB/PR 의미 확인</td>
+                  <td>실제 등록/push/pull/revert/restore는 아직</td>
+                  <td><span class="pill todo">예정</span></td>
+                  <td><button type="button" class="day-select" data-day="5" data-switch="false">보기</button></td>
+                </tr>
+                <tr>
+                  <td>Day 6 (날짜 미기재)</td>
+                  <td>아직</td>
+                  <td>아직</td>
+                  <td><span class="pill todo">예정</span></td>
+                  <td><button type="button" class="day-select" data-day="6" data-switch="false">보기</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="card panel" id="panel5" role="tabpanel" aria-labelledby="tab5" tabindex="0" hidden>
+        <h2 id="sec5"><span class="num">5.</span>결과물 링크</h2>
+
+        <div id="day2Links">
+          <h3>5-1. 1) 오늘 수업한 주제별 정리</h3>
+          <p>Day 2에 다룬 주제 세 가지와 상세 자료 링크예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>주제 · 핵심 정리 · 상세 자료</caption>
+              <thead>
+                <tr><th scope="col">주제</th><th scope="col">핵심 정리</th><th scope="col">상세 자료</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>주제 1: 에이전트 팀 5담당의 역할과 규칙</strong></td>
+                  <td>계획·개발·리뷰·평가·문서 담당의 역할, 쓰는 날(Day 2~5), 규칙 한 줄을 정리했어요. 계획 담당은 만들지 않고, 평가 담당은 고치지 않으며, 문서 담당은 정해진 항목만 채워요.</td>
+                  <td><a href="agent_team/00_착수준비/agents-plan.md">agents-plan.md</a>, <a href="agent_team/10_주제정의/day2-execution.md">day2-execution.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 2: 주제 인터뷰 5문항과 요구사항 7가지</strong></td>
+                  <td>인터뷰 5문항(사용자·목적·입력·제약/성공 기준·제외 범위)의 답변과 결정, 요구사항 7가지의 '정함' 상태를 정리했어요.</td>
+                  <td><a href="agent_team/10_주제정의/interview.md">interview.md</a>, <a href="agent_team/10_주제정의/requirements.md">requirements.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 3: 주제 초안 7항목과 topic.html 7항목</strong></td>
+                  <td>초안 7항목(사용자·목적·입력·출력·제약·성공 기준·제외 범위)과 topic.html 7항목·성공 기준 표를 정리했어요. 리뷰에서 수정 요청은 없었어요.</td>
+                  <td><a href="agent_team/10_주제정의/draft.md">draft.md</a>, <a href="agent_team/50_문서화/topic.html">topic.html</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>주제별 핵심 포인트</strong></p>
+          <ul>
+            <li><strong>주제 1:</strong> 5개 담당의 역할·규칙·쓰는 날과, 계획/평가/문서의 "만들지·고치지·정해진 항목만" 경계를 확인했어요.</li>
+            <li><strong>주제 2:</strong> 인터뷰는 한 번에 하나, 추천 답과 함께, 5개 안에 종료하는 규칙으로 진행했고, 요구사항 7가지는 모두 '정함'이에요.</li>
+            <li><strong>주제 3:</strong> 초안 7항목과 topic.html 7항목이 채워졌고, '아직' 항목은 없었어요. 리뷰 수정 요청은 0건이에요.</li>
+          </ul>
+
+          <h3>5-2. 2) 위키 등록 대상 목록</h3>
+          <p>Day 2 내용 중 위키에 등록할 후보 3건이에요. 실제 <code>wiki/</code> 핵심 md는 아직 만들지 않아서 등록 대상 md는 '아직'으로 두었어요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>위키 등록 후보 3개 · 주제 · 내용 · 참조 데이터 · 등록 대상 md</caption>
+              <thead>
+                <tr><th scope="col">순위</th><th scope="col">주제</th><th scope="col">내용</th><th scope="col">참조 데이터</th><th scope="col">등록 대상 md</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">1</td>
+                  <td><strong>에이전트 팀 5담당의 역할·규칙</strong></td>
+                  <td>계획·개발·리뷰·평가·문서 담당의 역할, 쓰는 날, 규칙 한 줄과 "만들지·고치지·정해진 항목만" 경계</td>
+                  <td><code>agents-plan.md</code>, 담당별 역할 파일 5개</td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">2</td>
+                  <td><strong>주제 인터뷰 5문항과 요구사항 7가지</strong></td>
+                  <td>인터뷰 질문·답변·결정과 요구사항 7가지의 '정함' 상태</td>
+                  <td><code>interview.md</code>, <code>requirements.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">3</td>
+                  <td><strong>주제 페이지 7항목과 성공 기준</strong></td>
+                  <td>초안 7항목, topic.html 7항목, 성공 기준 표와 리뷰 수정 0</td>
+                  <td><code>draft.md</code>, <code>topic.html</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">위키 등록은 다음 단계에서 확정해요. 지금은 후보와 참조 자료만 정리했어요.</p>
+
+          <h3>5-3. 3) 기타 참조 정보</h3>
+          <p>이 밖에 참조할 파일은 다음과 같아요. 5번의 핵심 내용을 뒷받침하는 참조용 정보예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>기타 참조 파일 · 링크 · 내용</caption>
+              <thead>
+                <tr><th scope="col">파일</th><th scope="col">링크</th><th scope="col">내용</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>주제 페이지</td><td><a href="agent_team/50_문서화/topic.html">topic.html</a></td><td>사용자·목적·입력·출력·제약조건·성공 기준·제외 범위 7항목과 성공 기준 표예요.</td></tr>
+                <tr><td>요구사항 정의서</td><td><a href="agent_team/10_주제정의/requirements.md">requirements.md</a></td><td>요구사항 7가지와 상태(정함) 표예요.</td></tr>
+                <tr><td>주제 인터뷰 기록</td><td><a href="agent_team/10_주제정의/interview.md">interview.md</a></td><td>질문 5개, 추천 답, 답변, 결정 사항이에요.</td></tr>
+                <tr><td>주제 초안</td><td><a href="agent_team/10_주제정의/draft.md">draft.md</a></td><td>초안 7항목과 '아직 정리' 없음이에요.</td></tr>
+                <tr><td>Day 2 실행 기록</td><td><a href="agent_team/10_주제정의/day2-execution.md">day2-execution.md</a></td><td>수행 순서, 산출물, 통과 기준, 다음 단계예요.</td></tr>
+                <tr><td>에이전트 계획표</td><td><a href="agent_team/00_착수준비/agents-plan.md">agents-plan.md</a></td><td>계획·개발·리뷰·평가·문서 다섯 담당의 역할과 규칙이에요.</td></tr>
+                <tr><td>담당별 역할 파일</td><td><a href="agent_team/00_착수준비/계획 담당.md">계획 담당.md</a>, <a href="agent_team/00_착수준비/개발 담당.md">개발 담당.md</a>, <a href="agent_team/00_착수준비/리뷰 담당.md">리뷰 담당.md</a>, <a href="agent_team/00_착수준비/평가 담당.md">평가 담당.md</a>, <a href="agent_team/00_착수준비/문서 담당.md">문서 담당.md</a></td><td>각 담당의 소개, Day 2 실행, 로드맵이에요.</td></tr>
+                <tr><td>에이전트 파일 형식</td><td><a href="agent_team/AGENT_FILE_FORMAT.md">AGENT_FILE_FORMAT.md</a></td><td>에이전트 파일의 기본 5개 항목과 선택 섹션 규칙이에요.</td></tr>
+                <tr><td>스킬</td><td><a href="agent_team/_skills/skl_interview.md">skl_interview.md</a>, <a href="agent_team/_skills/skl_plan.md">skl_plan.md</a>, <a href="agent_team/_skills/skl_tasksplit.md">skl_tasksplit.md</a>, <a href="agent_team/_skills/skl_polish.md">skl_polish.md</a></td><td>인터뷰, 계획표, 작업 분할, 다듬기 기준이에요.</td></tr>
+                <tr><td>Day 2 강의 자료</td><td><a href="_wiki/day2/03-topic.md">03-topic.md</a></td><td>Day 2 "주제 선정과 에이전트 팀"의 교육 내용이에요.</td></tr>
+                <tr><td>PoC 설계서</td><td><a href="agent_team/50_문서화/poc-design-v0.11.md">poc-design-v0.11.md</a></td><td>요구 1~9, 5개 담당, 문서화·정성 평가 사용자 입력 구조예요.</td></tr>
+                <tr><td>진행 메모</td><td><a href="agent_team/MEMORY.md">MEMORY.md</a></td><td>진행 상태와 이어하기 카드예요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="day3Links">
+          <h3>5-1. 1) 오늘 수업한 주제별 정리</h3>
+          <p>Day 3에 다룬 작업·검수·인터뷰 스킬 정리와 상세 자료 링크예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>주제 · 핵심 정리 · 상세 자료</caption>
+              <thead>
+                <tr><th scope="col">주제</th><th scope="col">핵심 정리</th><th scope="col">상세 자료</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>주제 1: 작업 3개 분할</strong></td>
+                  <td>후보 추출 → 핵심 3개 선정 → md 위키·결과 화면 순서로 작업을 나눴고, 각 통과 기준과 담당을 정리했어요.</td>
+                  <td><a href="agent_team/30_실행/work/tasks.md">tasks.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 2: 검수·재검수</strong></td>
+                  <td>작업 1~3의 통과 기준을 확인해 모두 맞음으로 판정했고, 수정 요청 없이 재검수를 마쳤어요.</td>
+                  <td><a href="agent_team/30_실행/work/review.md">review.md</a>, <a href="agent_team/30_실행/app/index.html">app/index.html</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 3: 인터뷰 스킬 정리</strong></td>
+                  <td>인터뷰 목적·담당·1회 1질문·추천 답·최대 5개·종료 조건·기록과 품질 체크를 정리했어요.</td>
+                  <td><a href="agent_team/_skills/skl_interview.md">skl_interview.md</a>, <a href="agent_team/10_주제정의/interview.md">interview.md</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>주제별 핵심 포인트</strong></p>
+          <ul>
+            <li><strong>주제 1:</strong> 작업 3개로 나눴고, 마지막 출력은 app/index.html 하나예요.</li>
+            <li><strong>주제 2:</strong> 검수 3개 작업 모두 맞음, 수정 0, 재검수 완료예요.</li>
+            <li><strong>주제 3:</strong> 인터뷰 스킬은 1회 1질문·추천 답·5개 이내·'아직' 2개 이하 종료 규칙이에요.</li>
+          </ul>
+
+          <h3>5-2. 2) 위키 등록 대상 목록</h3>
+          <p>Day 3 내용 중 위키에 등록할 후보 3건이에요. 실제 <code>wiki/</code> 핵심 md는 아직 만들지 않아서 등록 대상 md는 '아직'으로 두었어요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>위키 등록 후보 3개 · 주제 · 내용 · 참조 데이터 · 등록 대상 md</caption>
+              <thead>
+                <tr><th scope="col">순위</th><th scope="col">주제</th><th scope="col">내용</th><th scope="col">참조 데이터</th><th scope="col">등록 대상 md</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">1</td>
+                  <td><strong>작업 표·검수 기준</strong></td>
+                  <td>작업 3개 분할, 각 통과 기준, 검수·재검수 판정</td>
+                  <td><code>tasks.md</code>, <code>review.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">2</td>
+                  <td><strong>인터뷰 스킬</strong></td>
+                  <td>인터뷰 단계·담당·질문 규칙·종료 조건·기록·품질 체크</td>
+                  <td><code>skl_interview.md</code>, <code>interview.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">3</td>
+                  <td><strong>결과 화면·산출물</strong></td>
+                  <td>step-1/2, app/index.html, 검수 이력</td>
+                  <td><code>step-1.txt</code>, <code>step-2.csv</code>, <code>app/index.html</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">위키 등록은 다음 단계에서 확정해요. 지금은 후보와 참조 자료만 정리했어요.</p>
+
+          <h3>5-3. 3) 기타 참조 정보</h3>
+          <p>이 밖에 참조할 파일은 다음과 같아요. 5번의 핵심 내용을 뒷받침하는 참조용 정보예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>기타 참조 파일 · 링크 · 내용</caption>
+              <thead>
+                <tr><th scope="col">파일</th><th scope="col">링크</th><th scope="col">내용</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>작업 표</td><td><a href="agent_team/30_실행/work/tasks.md">tasks.md</a></td><td>작업 3개, 입력/출력, 통과 기준, 담당이에요.</td></tr>
+                <tr><td>검수 결과</td><td><a href="agent_team/30_실행/work/review.md">review.md</a></td><td>작업 1~3의 판정, 이력, 검수 원칙이에요.</td></tr>
+                <tr><td>결과 화면</td><td><a href="agent_team/30_실행/app/index.html">app/index.html</a></td><td>핵심 3개·처리 절차·프롬프트 결과 화면이에요.</td></tr>
+                <tr><td>인터뷰 스킬</td><td><a href="agent_team/_skills/skl_interview.md">skl_interview.md</a></td><td>인터뷰 단계·담당·질문 규칙·종료·기록·품질 체크예요.</td></tr>
+                <tr><td>Day 2 실행 기록</td><td><a href="agent_team/10_주제정의/day2-execution.md">day2-execution.md</a></td><td>Day 2 수행 기록과 재수행 메모예요.</td></tr>
+                <tr><td>에이전트 계획표</td><td><a href="agent_team/00_착수준비/agents-plan.md">agents-plan.md</a></td><td>다섯 담당의 역할과 규칙이에요.</td></tr>
+                <tr><td>스킬</td><td><a href="agent_team/_skills/skl_plan.md">skl_plan.md</a>, <a href="agent_team/_skills/skl_tasksplit.md">skl_tasksplit.md</a>, <a href="agent_team/_skills/skl_daily_board.md">skl_daily_board.md</a></td><td>계획표, 작업 분할, 현황판 업데이트 기준이에요.</td></tr>
+                <tr><td>Day 3 강의 자료</td><td><a href="_wiki/day3/04-build.md">04-build.md</a></td><td>Day 3 "검수 단위로 나눠 맡기기"의 교육 내용이에요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="day4Links">
+          <h3>5-1. 1) 오늘 수업한 주제별 정리</h3>
+          <p>Day 4에 다룬 테스트 10건, 지표 4개, 개선점/다음 단계와 상세 자료 링크예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>주제 · 핵심 정리 · 상세 자료</caption>
+              <thead>
+                <tr><th scope="col">주제</th><th scope="col">핵심 정리</th><th scope="col">상세 자료</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>주제 1: 테스트 10건 실행</strong></td>
+                  <td>10개 체크를 실행하고 1차/2차 결과를 확인했어요. 10개 모두 '맞음'이에요.</td>
+                  <td><a href="agent_team/40_평가/cases.md">cases.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 2: 지표 4개 계산</strong></td>
+                  <td>Accuracy/Precision/Recall/F1을 계산했고, 모두 100%예요.</td>
+                  <td><a href="agent_team/40_평가/score.md">score.md</a>, <a href="agent_team/40_평가/eval-summary.md">eval-summary.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 3: 개선점/다음 단계</strong></td>
+                  <td>구조 중심 체크의 한계, 추가 테스트, 자동화 테스트와 오분류 이유 기록을 정리했어요.</td>
+                  <td><a href="agent_team/_skills/skl_score.md">skl_score.md</a>, <a href="_wiki/day4/05-eval.md">05-eval.md</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>주제별 핵심 포인트</strong></p>
+          <ul>
+            <li><strong>주제 1:</strong> 테스트 10건, 1차/2차 모두 10/10이에요.</li>
+            <li><strong>주제 2:</strong> 지표 4개가 모두 100%예요.</li>
+            <li><strong>주제 3:</strong> 구조 중심 체크의 한계와 추가 테스트/자동화가 다음 단계예요.</li>
+          </ul>
+
+          <h3>5-2. 2) 위키 등록 대상 목록</h3>
+          <p>Day 4 내용 중 위키에 등록할 후보 3건이에요. 실제 <code>wiki/</code> 핵심 md는 아직 만들지 않아서 등록 대상 md는 '아직'으로 두었어요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>위키 등록 후보 3개 · 주제 · 내용 · 참조 데이터 · 등록 대상 md</caption>
+              <thead>
+                <tr><th scope="col">순위</th><th scope="col">주제</th><th scope="col">내용</th><th scope="col">참조 데이터</th><th scope="col">등록 대상 md</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">1</td>
+                  <td><strong>테스트 케이스 10건</strong></td>
+                  <td>10개 체크, 입력/기대 결과, 판정 기준</td>
+                  <td><code>cases.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">2</td>
+                  <td><strong>지표 4개와 계산식</strong></td>
+                  <td>Accuracy/Precision/Recall/F1, TP/FN/FP/TN, 해석 기준</td>
+                  <td><code>score.md</code>, <code>skl_score.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">3</td>
+                  <td><strong>개선점/다음 단계</strong></td>
+                  <td>빈 입력/후보 2/유사 후보 추가, 자동화, 오분류 이유 기록</td>
+                  <td><code>eval-summary.md</code>, <code>05-eval.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">위키 등록은 다음 단계에서 확정해요. 지금은 후보와 참조 자료만 정리했어요.</p>
+
+          <h3>5-3. 3) 기타 참조 정보</h3>
+          <p>이 밖에 참조할 파일은 다음과 같아요. 5번의 핵심 내용을 뒷받침하는 참조용 정보예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>기타 참조 파일 · 링크 · 내용</caption>
+              <thead>
+                <tr><th scope="col">파일</th><th scope="col">링크</th><th scope="col">내용</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>테스트 케이스</td><td><a href="agent_team/40_평가/cases.md">cases.md</a></td><td>테스트 10건과 기대 결과/유형이에요.</td></tr>
+                <tr><td>채점표</td><td><a href="agent_team/40_평가/score.md">score.md</a></td><td>지표별 계산식/값/해석과 건별 판정이에요.</td></tr>
+                <tr><td>평가 요약</td><td><a href="agent_team/40_평가/eval-summary.md">eval-summary.md</a></td><td>지표 해석, 개선점, 다음 단계예요.</td></tr>
+                <tr><td>채점 스킬</td><td><a href="agent_team/_skills/skl_score.md">skl_score.md</a></td><td>테스트 실행→TP/FN/FP/TN→지표 계산/해석 규칙이에요.</td></tr>
+                <tr><td>현황판 업데이트 스킬</td><td><a href="agent_team/_skills/skl_daily_board.md">skl_daily_board.md</a></td><td>Day4 현황판 갱신과 누적 구조 기준이에요.</td></tr>
+                <tr><td>Day 4 강의 자료</td><td><a href="_wiki/day4/05-eval.md">05-eval.md</a></td><td>Day 4 "채점하고 고치기"의 교육 내용이에요.</td></tr>
+                <tr><td>결과 화면</td><td><a href="eval/score.html">eval/score.html</a></td><td>10건 채점표와 결과 입력 화면이에요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="day5Links">
+          <h3>5-1. 1) 오늘 수업한 주제별 정리</h3>
+          <p>Day 5의 GitHub 등록/push/pull/PR/revert/restore/Pages 작업과 상세 자료 링크예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>주제 · 핵심 정리 · 상세 자료</caption>
+              <thead>
+                <tr><th scope="col">주제</th><th scope="col">핵심 정리</th><th scope="col">상세 자료</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>주제 1: GitHub 등록/연결</strong></td>
+                  <td>저장소를 만들고 로컬 폴더와 연결, 토큰/제외 파일 관리, <code>check</code> 통과를 확인해요.</td>
+                  <td><a href="github-publish/SKILL.md">github-publish/SKILL.md</a>, <a href="github-publish/gh.sh">gh.sh</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 2: commit/push/pull</strong></td>
+                  <td>commit 후 push, 거절되면 pull 후 다시 push, pull 충돌은 확인 후 정리해요.</td>
+                  <td><a href="agent_team/50_문서화/poc-design-v0.11.md">poc-design-v0.11.md</a></td>
+                </tr>
+                <tr>
+                  <td><strong>주제 3: PR/revert/restore/Pages</strong></td>
+                  <td>PR/리뷰/병합, revert는 이미 올린 기록 취소, restore는 미커밋 변경 복구, Pages 공개 주소를 확인해요.</td>
+                  <td><a href="agent_team/_skills/skl_daily_board.md">skl_daily_board.md</a>, <a href="agent_team/MEMORY.md">MEMORY.md</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>주제별 핵심 포인트</strong></p>
+          <ul>
+            <li><strong>주제 1:</strong> 등록/연결은 토큰과 제외 파일을 먼저 확인해요.</li>
+            <li><strong>주제 2:</strong> push 실패는 pull 후 재시도, 충돌은 임의 수정 없이 확인해요.</li>
+            <li><strong>주제 3:</strong> PR/revert/restore/Pages는 GitHub 화면에서 확인해요.</li>
+          </ul>
+
+          <h3>5-2. 2) 위키 등록 대상 목록</h3>
+          <p>Day 5 내용 중 위키에 등록할 후보 3건이에요. 실제 <code>wiki/</code> 핵심 md는 아직 만들지 않아서 등록 대상 md는 '아직'으로 두었어요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>위키 등록 후보 3개 · 주제 · 내용 · 참조 데이터 · 등록 대상 md</caption>
+              <thead>
+                <tr><th scope="col">순위</th><th scope="col">주제</th><th scope="col">내용</th><th scope="col">참조 데이터</th><th scope="col">등록 대상 md</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">1</td>
+                  <td><strong>GitHub 등록/push/pull</strong></td>
+                  <td>저장소 연결, 토큰/제외 파일, commit/push/pull/충돌 확인</td>
+                  <td><code>SKILL.md</code>, <code>gh.sh</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">2</td>
+                  <td><strong>PR/revert/restore</strong></td>
+                  <td>PR/리뷰/병합, revert, restore, 새 파일 보존 규칙</td>
+                  <td><code>SKILL.md</code>, <code>MEMORY.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+                <tr>
+                  <td class="num">3</td>
+                  <td><strong>Pages/발표 준비</strong></td>
+                  <td>Pages 공개 주소, 발표 자료/결과 링크</td>
+                  <td><code>poc-design-v0.11.md</code></td>
+                  <td><span class="pill hold">아직</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">위키 등록은 다음 단계에서 확정해요. 지금은 후보와 참조 자료만 정리했어요.</p>
+
+          <h3>5-3. 3) 기타 참조 정보</h3>
+          <p>이 밖에 참조할 파일은 다음과 같아요. 5번의 핵심 내용을 뒷받침하는 참조용 정보예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>기타 참조 파일 · 링크 · 내용</caption>
+              <thead>
+                <tr><th scope="col">파일</th><th scope="col">링크</th><th scope="col">내용</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>GitHub 게시 스킬</td><td><a href="github-publish/SKILL.md">github-publish/SKILL.md</a></td><td>등록/토큰/check/push/pull/충돌/revert/restore/Pages 규칙이에요.</td></tr>
+                <tr><td>게시 도우미</td><td><a href="github-publish/gh.sh">gh.sh</a></td><td>start/check/pages/colleague 같은 명령을 실행해요.</td></tr>
+                <tr><td>PoC 설계서</td><td><a href="agent_team/50_문서화/poc-design-v0.11.md">poc-design-v0.11.md</a></td><td>Day 5 GitHub/발표, 공개 주소, 요구 7 기준이에요.</td></tr>
+                <tr><td>현황판 업데이트 스킬</td><td><a href="agent_team/_skills/skl_daily_board.md">skl_daily_board.md</a></td><td>Day5 현황판 갱신과 누적 구조 기준이에요.</td></tr>
+                <tr><td>진행 메모</td><td><a href="agent_team/MEMORY.md">MEMORY.md</a></td><td>진행 상태와 이어하기 카드예요.</td></tr>
+                <tr><td>에이전트 계획표</td><td><a href="agent_team/00_착수준비/agents-plan.md">agents-plan.md</a></td><td>다섯 담당의 역할과 규칙이에요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>5-4. 4) GitHub 링크</h3>
+          <p>저장소, 공개 페이지, 결과 화면 주소예요.</p>
+          <div class="tablewrap">
+            <table>
+              <caption>구분 · 주소 · 설명</caption>
+              <thead>
+                <tr><th scope="col">구분</th><th scope="col">주소</th><th scope="col">설명</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>저장소</td><td><a href="https://github.com/jklee1103/my-agent">github.com/jklee1103/my-agent</a></td><td>Day 5에서 연결하고 push한 my-agent 저장소예요.</td></tr>
+                <tr><td>공개 페이지</td><td><a href="https://jklee1103.github.io/my-agent/">jklee1103.github.io/my-agent/</a></td><td>GitHub Pages로 공개된 현황판 주소예요.</td></tr>
+                <tr><td>결과 화면</td><td><a href="https://jklee1103.github.io/my-agent/app/">jklee1103.github.io/my-agent/app/</a></td><td>결과 화면(앱) 주소예요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="placeholderLinks" class="placeholder" hidden>
+          <p>이 날은 아직 5-1/5-2/5-3 결과물 링크를 채우지 않았어요.</p>
+          <p>Day 2의 5-1/5-2/5-3 구조를 참고해 그날의 주제와 후보, 참조 파일을 같은 순서로 채우면 돼요.</p>
+        </div>
+
+        <div id="allLinks" hidden>
+          <h3>전체 누적</h3>
+          <div class="accordion">
+            <details open>
+              <summary>Day 2 (2026-12-22) — 주제와 에이전트 팀 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>5-1.</strong> 주제 3개: 에이전트 팀 역할, 인터뷰/요구사항, 초안/topic.html.</p>
+                <p><strong>5-2.</strong> 위키 후보 3개(등록 md 아직).</p>
+                <p><strong>5-3.</strong> 참조 12개: topic.html, requirements.md, interview.md, draft.md, day2-execution.md, agents-plan.md, 담당별 파일 5개, AGENT_FILE_FORMAT.md, 스킬 4개, 03-topic.md, poc-design, MEMORY.md.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 3 (2026-12-23) — 검수 단위로 나눠 맡기기 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>5-1.</strong> 작업 3개 분할, 검수·재검수, 인터뷰 스킬 정리.</p>
+                <p><strong>5-2.</strong> 위키 후보 3개(등록 md 아직).</p>
+                <p><strong>5-3.</strong> 참조: tasks.md, review.md, app/index.html, skl_interview.md, skl_daily_board.md 등.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 4 (2026-12-24) — 채점하고 고치기 <span class="pill done">완료</span></summary>
+              <div class="accordion-body">
+                <p><strong>5-1.</strong> 테스트 10건, 지표 4개, 개선점/다음 단계.</p>
+                <p><strong>5-2.</strong> 위키 후보 3개(등록 md 아직).</p>
+                <p><strong>5-3.</strong> 참조: cases.md, score.md, eval-summary.md, skl_score.md, 05-eval.md 등.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 5 (2026-12-28) — GitHub에 올리고 발표 준비 <span class="pill todo">예정</span></summary>
+              <div class="accordion-body">
+                <p><strong>5-1.</strong> GitHub 등록/push/pull/PR/revert/restore/Pages 준비.</p>
+                <p><strong>5-2.</strong> 위키 후보 3개(등록 md 아직).</p>
+                <p><strong>5-3.</strong> 참조: github-publish/SKILL.md, gh.sh, poc-design-v0.11.md, skl_daily_board.md 등.</p>
+                <p><strong>5-4.</strong> GitHub 링크 3개(저장소/공개 페이지/결과 화면).</p>
+              </div>
+            </details>
+            <details>
+              <summary>Day 6 (날짜 미기재) — 발표 <span class="pill todo">예정</span></summary>
+              <div class="accordion-body"><p>아직 5-1/5-2/5-3 결과물을 채우지 않았어요.</p></div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</div>
+<script>
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+    var panels = tabs.map(function (tab) {
+      return document.getElementById(tab.getAttribute('aria-controls'));
+    });
+
+    function selectTab(tab, moveFocus) {
+      tabs.forEach(function (item) {
+        var selected = item === tab;
+        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+        item.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach(function (panel) {
+        panel.hidden = panel.id !== tab.getAttribute('aria-controls');
+      });
+      if (moveFocus && tab.focus) { tab.focus(); }
+      if (window.history && history.replaceState) {
+        history.replaceState(null, '', '#' + tab.id);
+      }
+    }
+
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener('click', function () { selectTab(tab); });
+      tab.addEventListener('keydown', function (event) {
+        var next = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          next = tabs[(index + 1) % tabs.length];
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          next = tabs[(index - 1 + tabs.length) % tabs.length];
+        } else if (event.key === 'Home') {
+          next = tabs[0];
+        } else if (event.key === 'End') {
+          next = tabs[tabs.length - 1];
+        }
+        if (next) {
+          event.preventDefault();
+          selectTab(next, true);
+        }
+      });
+    });
+
+    var dayButtons = Array.prototype.slice.call(document.querySelectorAll('.day-select[data-day]'));
+    var dayChips = Array.prototype.slice.call(document.querySelectorAll('.day-chip'));
+    var day2Summary = document.getElementById('day2Summary');
+    var placeholderSummary = document.getElementById('placeholderSummary');
+    var day2Blockers = document.getElementById('day2Blockers');
+    var placeholderBlockers = document.getElementById('placeholderBlockers');
+    var day2Links = document.getElementById('day2Links');
+    var placeholderLinks = document.getElementById('placeholderLinks');
+    var day3Summary = document.getElementById('day3Summary');
+    var day3Blockers = document.getElementById('day3Blockers');
+    var day3Links = document.getElementById('day3Links');
+    var day4Summary = document.getElementById('day4Summary');
+    var day4Blockers = document.getElementById('day4Blockers');
+    var day4Links = document.getElementById('day4Links');
+    var day5Summary = document.getElementById('day5Summary');
+    var day5Blockers = document.getElementById('day5Blockers');
+    var day5Links = document.getElementById('day5Links');
+    var allSummary = document.getElementById('allSummary');
+    var allBlockers = document.getElementById('allBlockers');
+    var allLinks = document.getElementById('allLinks');
+    var showAll = document.getElementById('showAll');
+    var dayHead = document.getElementById('dayHead');
+    var dayStatus = document.getElementById('dayStatus');
+    var previewSummary = document.getElementById('previewSummary');
+    var previewBlockers = document.getElementById('previewBlockers');
+    var previewLinks = document.getElementById('previewLinks');
+    var selectedDay = 2;
+    var viewMode = 'day';
+    var DAY_DATES = { 2: '2026-12-22', 3: '2026-12-23', 4: '2026-12-24', 5: '2026-12-28' };
+
+    function setDay(day, switchToSummary, mode) {
+      selectedDay = day;
+      viewMode = mode || 'day';
+      var isDay2 = day === 2;
+      var isDay3 = day === 3;
+      var isDay4 = day === 4;
+      var isDay5 = day === 5;
+      var isAll = viewMode === 'all';
+
+      dayButtons.forEach(function (button) {
+        button.setAttribute('aria-pressed', (!isAll && button.getAttribute('data-day') === String(day)) ? 'true' : 'false');
+      });
+
+      dayChips.forEach(function (button) {
+        if (button.getAttribute('data-day') === 'all') {
+          button.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+        } else {
+          button.setAttribute('aria-pressed', (!isAll && Number(button.getAttribute('data-day')) === selectedDay) ? 'true' : 'false');
+        }
+      });
+
+      day2Summary.hidden = !(isDay2 && !isAll);
+      day3Summary.hidden = !(isDay3 && !isAll);
+      day4Summary.hidden = !(isDay4 && !isAll);
+      day5Summary.hidden = !(isDay5 && !isAll);
+      placeholderSummary.hidden = isAll || (!isDay2 && !isDay3 && !isDay4 && !isDay5);
+      day2Blockers.hidden = !(isDay2 && !isAll);
+      day3Blockers.hidden = !(isDay3 && !isAll);
+      day4Blockers.hidden = !(isDay4 && !isAll);
+      day5Blockers.hidden = !(isDay5 && !isAll);
+      placeholderBlockers.hidden = isAll || (!isDay2 && !isDay3 && !isDay4 && !isDay5);
+      day2Links.hidden = !(isDay2 && !isAll);
+      day3Links.hidden = !(isDay3 && !isAll);
+      day4Links.hidden = !(isDay4 && !isAll);
+      day5Links.hidden = !(isDay5 && !isAll);
+      placeholderLinks.hidden = isAll || (!isDay2 && !isDay3 && !isDay4 && !isDay5);
+
+      allSummary.hidden = !isAll;
+      allBlockers.hidden = !isAll;
+      allLinks.hidden = !isAll;
+
+      if (isAll) {
+        dayHead.textContent = 'Day 2~6 누적';
+        dayStatus.className = 'pill todo';
+        dayStatus.textContent = '전체';
+        previewSummary.textContent = '전체 누적: Day2/Day3/Day4 완료, Day5~6 예정.';
+        previewBlockers.textContent = '전체 누적: Day2/Day3/Day4 없음, Day5~6 예정.';
+        previewLinks.textContent = '전체 누적: Day2/Day3/Day4 5-1/5-2/5-3, Day5~6 예정.';
+      } else if (isDay2) {
+        dayHead.textContent = 'Day 2 (2026-12-22) — 주제와 에이전트 팀';
+        dayStatus.className = 'pill done';
+        dayStatus.textContent = '완료';
+        previewSummary.textContent = 'Day 2 (2026-12-22): 5개 담당, 인터뷰 5문항, 요구사항 7, 초안 7, topic.html 7항목, 리뷰 수정 0.';
+        previewBlockers.textContent = '막힘 없음. 도움 필요: Day 3 작업 표 기준, Day 4 채점 기준, Day 5 GitHub·발표 일정 — 아직.';
+        previewLinks.textContent = '5-1 주제 3개, 5-2 위키 후보 3개(등록 md 아직), 5-3 참조 12개.';
+      } else if (isDay3) {
+        dayHead.textContent = 'Day 3 (2026-12-23) — 검수 단위로 나눠 맡기기';
+        dayStatus.className = 'pill done';
+        dayStatus.textContent = '완료';
+        previewSummary.textContent = 'Day 3 (2026-12-23): 작업 3개, 검수 3개 모두 맞음, 수정 0, 인터뷰 스킬 정리.';
+        previewBlockers.textContent = '막힘 없음. Day 4 채점 기준·정성 평가 입력은 아직.';
+        previewLinks.textContent = '5-1 작업/검수/인터뷰 스킬 3개, 5-2 위키 후보 3개(등록 md 아직), 5-3 참조 링크.';
+      } else if (isDay4) {
+        dayHead.textContent = 'Day 4 (2026-12-24) — 채점하고 고치기';
+        dayStatus.className = 'pill done';
+        dayStatus.textContent = '완료';
+        previewSummary.textContent = 'Day 4 (2026-12-24): 테스트 10건, 10/10, 지표 4개 100%, 개선점/다음 단계.';
+        previewBlockers.textContent = '막힘 없음. 추가 테스트/자동화는 아직.';
+        previewLinks.textContent = '5-1 테스트/지표/개선점 3개, 5-2 위키 후보 3개(등록 md 아직), 5-3 참조 링크.';
+      } else if (isDay5) {
+        dayHead.textContent = 'Day 5 (2026-12-28) — GitHub에 올리고 발표 준비';
+        dayStatus.className = 'pill todo';
+        dayStatus.textContent = '예정';
+        previewSummary.textContent = 'Day 5 (2026-12-28): GitHub 등록/push/pull/PR/revert/restore/Pages 준비.';
+        previewBlockers.textContent = 'PB/PR 의미 확인. 실제 GitHub 실행은 아직.';
+        previewLinks.textContent = '5-1 GitHub 운영 3개, 5-2 위키 후보 3개(등록 md 아직), 5-3 참조 링크, 5-4 GitHub 링크 3개.';
+      } else {
+        var dateLabel = DAY_DATES[day] || '날짜 미기재';
+        dayHead.textContent = 'Day ' + day + ' (' + dateLabel + ') — 아직';
+        dayStatus.className = 'pill hold';
+        dayStatus.textContent = '아직';
+        previewSummary.textContent = 'Day ' + day + ' (' + dateLabel + ')은 아직 요약 내용이 없어요.';
+        previewBlockers.textContent = 'Day ' + day + ' (' + dateLabel + ')은 아직 막힌 것과 도움이 필요한 내용을 채우지 않았어요.';
+        previewLinks.textContent = 'Day ' + day + ' (' + dateLabel + ')은 아직 결과물 링크를 채우지 않았어요.';
+      }
+
+      if (switchToSummary) {
+        selectTab(document.getElementById('tab3'), true);
+      }
+    }
+
+    dayButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var switchToSummary = button.getAttribute('data-switch') !== 'false';
+        setDay(Number(button.getAttribute('data-day')), switchToSummary, 'day');
+      });
+    });
+
+    dayChips.forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (button.getAttribute('data-day') === 'all') {
+          setDay(selectedDay, true, 'all');
+        } else {
+          setDay(Number(button.getAttribute('data-day')), true, 'day');
+        }
+      });
+    });
+
+    showAll.addEventListener('click', function () {
+      setDay(selectedDay, true, 'all');
+    });
+
+    setDay(5, false);
+  })();
+</script>
+</body>
+</html>
