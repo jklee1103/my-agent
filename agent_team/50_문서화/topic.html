@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>주제 페이지</title>
+<style>
+body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 2em; line-height: 1.6; }
+.yield { font-size: 1.3em; font-weight: bold; margin-bottom: 1.5em; padding-bottom: 0.5em; border-bottom: 2px solid #333; }
+.summary { background: #f0f4f8; padding: 1em 1.5em; margin: 1em 0; border-radius: 4px; }
+.summary h3 { margin: 0 0 0.5em 0; font-size: 1em; }
+.summary ol { margin: 0; padding-left: 1.5em; }
+.summary li { margin: 0.3em 0; }
+h1 { font-size: 1.5em; margin: 1.5em 0 0.5em 0; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid #aaa; padding: 0.6em 0.8em; text-align: left; vertical-align: top; }
+th { background: #e8eef4; width: 120px; }
+.sub-table { margin: 0; font-size: 0.95em; }
+.sub-table th { background: #f4f6f8; width: auto; }
+.note { color: #888; font-style: italic; font-size: 0.9em; }
+.appendix { margin-top: 2em; padding-top: 1em; border-top: 1px solid #ccc; color: #666; }
+</style>
+</head>
+<body>
+
+<p class="yield">수업 1일차 텍스트를 넣으면 핵심 개념·절차·프롬프트 3개를 고른 md 위키 데이터와 결과 화면이 나온다.</p>
+
+<div class="summary">
+<h3>핵심 수치 요약</h3>
+<ol>
+<li>핵심 3개</li>
+<li>확인 시간 30분 이내</li>
+<li>테스트 10건</li>
+</ol>
+</div>
+
+<h1>주제 페이지</h1>
+
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>1. 사용자</td><td>교육자료를 정리하는 교육 담당자(본인 또는 팀 동료)</td></tr>
+<tr><td>2. 목적</td><td>AX 컨설턴트 과정의 교육 내용을 AX 컨설팅 프로젝트에 쓸 수 있는 표준 방법론으로 만든다. 수행 절차를 표준화하고 핵심 프롬프트·처리 내용을 md로 정리하며, 서브에이전트로 업무를 처리한다. 매일 수업에서 핵심 개념·절차·프롬프트 3개를 골라 위키 데이터로 저장한다.</td></tr>
+<tr><td>3. 입력</td><td>하루 수업에서 다룬 교육 내용이나 강의 자료 한 건(텍스트)</td></tr>
+<tr><td>4. 출력</td><td>입력에서 핵심 개념·처리 절차·프롬프트 3개를 골라 md 위키 데이터로 정리한 결과 화면</td></tr>
+<tr><td>5. 제약조건</td><td>외부 라이브러리 없이, 입력은 가상 자료로, 하루 수업 1건 단위로 처리</td></tr>
+<tr><td>6. 성공 기준</td>
+<td>
+<table class="sub-table">
+<tr><th>지표</th><th>지금 값</th><th>목표 값</th><th>재는 방법</th></tr>
+<tr><td>핵심 개념·절차·프롬프트 3개 포함</td><td>0개</td><td>3개</td><td>수업 1건 입력 후 결과물의 3개 항목 확인</td></tr>
+<tr><td>md 위키 데이터 저장</td><td>0건</td><td>1건</td><td>결과물의 md 파일 생성 여부 확인</td></tr>
+<tr><td>확인 시간</td><td>-</td><td>30분 이내</td><td>사람이 결과를 읽고 확인하는 시간 측정</td></tr>
+</table>
+</td></tr>
+<tr><td>7. 제외 범위</td><td>이번 주는 실제 수업 데이터 대신 가상 자료로 연습하고, 자동 배포와 다른 과목 확장은 하지 않는다. 3개 선택 기준은 이번 방법론 안에서만 정한다.</td></tr>
+</table>
+
+<div class="appendix">
+<h2>별첨</h2>
+<p>선정 기준: 수업 목표와 직접 관련 있고 바로 쓸 수 있는 것 우선, 비슷한 내용은 하나로 묶고 3개 이하. 3개가 부족하면 '선택 부족'으로 표시하고 억지로 채우지 않는다.</p>
+</div>
+
+</body>
+</html>

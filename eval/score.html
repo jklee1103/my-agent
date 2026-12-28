@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요약 평가 채점표 (10건)</title>
+<style>
+  :root{
+    --accent:#4f46e5;
+    --ok:#157347;
+    --ok-soft:#e8f5ee;
+    --fix:#b45309;
+    --fix-soft:#fdf1e3;
+    --bad:#b42318;
+    --bad-soft:#fdecea;
+    --line:#dde1ea;
+    --soft:#f5f6fa;
+    --text:#1b2230;
+    --sub:#5d6678;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:34px 24px 64px;
+    background:#fff;
+    color:var(--text);
+    font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;
+    font-size:17px;
+    line-height:1.55;
+  }
+  main{max-width:1280px;margin:0 auto}
+  .eyebrow{
+    margin:0 0 4px;
+    color:var(--accent);
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  h1{
+    margin:0 0 8px;
+    font-size:30px;
+    line-height:1.25;
+    letter-spacing:-.02em;
+  }
+  .lead{
+    max-width:940px;
+    margin:0 0 22px;
+    color:var(--sub);
+    font-size:16px;
+  }
+  .summary{
+    display:flex;
+    align-items:center;
+    gap:28px;
+    flex-wrap:wrap;
+    padding:20px 24px;
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    background:var(--soft);
+  }
+  .score-box{min-width:150px}
+  .score-num{
+    font-size:46px;
+    font-weight:800;
+    line-height:1;
+    letter-spacing:-.04em;
+    color:var(--accent);
+  }
+  .score-num .score-den{
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:0;
+    color:var(--text);
+  }
+  .score-label{
+    margin-top:6px;
+    color:var(--sub);
+    font-size:14px;
+  }
+  .stats{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .stat{
+    min-width:96px;
+    padding:10px 14px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    text-align:center;
+  }
+  .stat b{
+    display:block;
+    font-size:23px;
+    font-weight:800;
+    line-height:1.2;
+  }
+  .stat span{
+    color:var(--sub);
+    font-size:14px;
+  }
+  .stat.ok b{color:var(--ok)}
+  .stat.fix b{color:var(--fix)}
+  .stat.bad b{color:var(--bad)}
+  .stat.pending b{color:#6b7280}
+  .summary.second{
+    margin-top:14px;
+    border-color:#c7d2fe;
+    background:#f7f8ff;
+  }
+  .summary.second .score-num{color:#0f766e}
+  td.cell-result2{background:#fbfcfe}
+  td.cell-judge2{width:190px}
+  #reset{
+    margin-left:auto;
+    padding:9px 16px;
+    border:1.5px solid #c9ceda;
+    border-radius:10px;
+    background:#fff;
+    color:#3b4255;
+    font:inherit;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  #reset:hover{border-color:#9aa2b5;background:#fafbfe}
+  .bar{
+    height:6px;
+    margin-top:14px;
+    overflow:hidden;
+    border-radius:999px;
+    background:#e9ebf1;
+  }
+  .bar i{
+    display:block;
+    width:0;
+    height:100%;
+    border-radius:inherit;
+    background:var(--accent);
+    transition:width .2s ease;
+  }
+  .save-note{
+    margin:10px 2px 0;
+    color:var(--sub);
+    font-size:14px;
+  }
+  .save-note.warn{color:var(--bad);font-weight:700}
+  .tablewrap{
+    margin-top:18px;
+    overflow-x:auto;
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+  }
+  table{
+    width:100%;
+    min-width:1600px;
+    border-collapse:collapse;
+    font-size:13.5px;
+  }
+  thead th{
+    padding:12px 14px;
+    border-bottom:1.5px solid var(--line);
+    background:#f2f4f9;
+    color:var(--sub);
+    font-size:13px;
+    font-weight:700;
+    text-align:left;
+    white-space:nowrap;
+  }
+  td{
+    padding:14px;
+    border-top:1px solid #e8eaf0;
+    vertical-align:top;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  tbody tr:first-child td{border-top:0}
+  td.cell-id{width:78px}
+  td.cell-id b{
+    display:block;
+    font-size:18px;
+    line-height:1.2;
+  }
+  td.cell-id span{
+    display:block;
+    margin-top:3px;
+    color:var(--sub);
+    font-size:12px;
+  }
+  td.cell-input{width:22%}
+  td.cell-expected{width:24%}
+  td.cell-result{width:24%}
+  td.cell-note{width:20%}
+  td.cell-judge{width:190px}
+  .path{
+    display:inline-block;
+    padding:3px 7px;
+    border-radius:6px;
+    background:#eef0f7;
+    color:#3b4255;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:12px;
+    word-break:break-all;
+  }
+  .preview{
+    display:block;
+    margin-top:7px;
+    color:var(--sub);
+    font-size:12.5px;
+    line-height:1.5;
+  }
+  .input-text{
+    display:block;
+    line-height:1.6;
+  }
+  .cell-expected,.cell-result{
+    line-height:1.65;
+  }
+  .cell-expected{background:#fbfbfd}
+  .cell-note textarea{
+    display:block;
+    width:100%;
+    min-height:78px;
+    padding:9px 10px;
+    border:1.5px solid #c9ceda;
+    border-radius:9px;
+    background:#fff;
+    color:var(--text);
+    font:inherit;
+    font-size:13px;
+    line-height:1.5;
+    resize:vertical;
+  }
+  .cell-note textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(79,70,229,.14);
+  }
+  .btns{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+  }
+  .btns button{
+    padding:8px 4px;
+    border:1.5px solid #c9ceda;
+    border-radius:8px;
+    background:#fff;
+    color:#3b4255;
+    font:inherit;
+    font-size:12.5px;
+    font-weight:700;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .btns button:hover{border-color:#8f97ab;background:#fafbfe}
+  .btns button[data-status="correct"].is-on{
+    border-color:var(--ok);
+    background:var(--ok);
+    color:#fff;
+  }
+  .btns button[data-status="fix"].is-on{
+    border-color:var(--fix);
+    background:var(--fix);
+    color:#fff;
+  }
+  .btns button[data-status="wrong"].is-on{
+    border-color:var(--bad);
+    background:var(--bad);
+    color:#fff;
+  }
+  tbody tr[data-status="correct"] .cell-id{border-left:3px solid var(--ok)}
+  tbody tr[data-status="fix"] .cell-id{border-left:3px solid var(--fix)}
+  tbody tr[data-status="wrong"] .cell-id{border-left:3px solid var(--bad)}
+  details{
+    margin-top:20px;
+    color:var(--sub);
+    font-size:14px;
+  }
+  details summary{
+    width:max-content;
+    color:var(--accent);
+    font-weight:700;
+    cursor:pointer;
+  }
+  details ul{
+    margin:10px 0 0;
+    padding-left:20px;
+  }
+  details li{margin:4px 0}
+  details b{color:var(--text)}
+  .visually-hidden{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    white-space:nowrap;
+    border:0;
+  }
+  .foot{
+    margin:22px 0 0;
+    color:var(--sub);
+    font-size:13.5px;
+  }
+  @media (max-width:760px){
+    body{padding:22px 14px 48px;font-size:16px}
+    h1{font-size:24px}
+    .summary{gap:18px;padding:18px}
+    .score-num{font-size:38px}
+    #reset{margin-left:0}
+    .stat{flex:1 1 40%}
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">평가 채점표 · 10건</p>
+  <h1>요약 평가 채점표</h1>
+  <p class="lead">eval/cases.csv의 10건과 work/run1.csv, work/run2.csv의 결과를 나란히 두고, 건마다 맞음·고침·틀림을 고르고 비고를 적는 채점표입니다. 1차는 run1.csv, 2차는 run2.csv 결과이며, 고른 판정과 비고는 이 브라우저에 자동 저장되어, 같은 파일을 다시 열면 그대로 남습니다.</p>
+
+  <section class="summary" aria-label="채점 요약">
+    <div class="score-box">
+      <div class="score-num"><span id="scoreNum">0</span><span class="score-den">/ <span id="scoreTotal">10</span></span></div>
+      <div class="score-label">맞음 점수</div>
+    </div>
+    <div class="stats">
+      <div class="stat ok"><b id="cCorrect">0</b><span>맞음</span></div>
+      <div class="stat fix"><b id="cFix">0</b><span>고침</span></div>
+      <div class="stat bad"><b id="cWrong">0</b><span>틀림</span></div>
+      <div class="stat pending"><b id="cPending">10</b><span>미판정</span></div>
+    </div>
+    <button type="button" id="reset">기록 지우기</button>
+  </section>
+  <section class="summary second" aria-label="2차 채점 요약">
+    <div class="score-box">
+      <div class="score-num"><span id="scoreNum2">0</span><span class="score-den">/ <span id="scoreTotal2">10</span></span></div>
+      <div class="score-label">2차 맞음 점수</div>
+    </div>
+    <div class="stats">
+      <div class="stat ok"><b id="cCorrect2">0</b><span>맞음</span></div>
+      <div class="stat fix"><b id="cFix2">0</b><span>고침</span></div>
+      <div class="stat bad"><b id="cWrong2">0</b><span>틀림</span></div>
+      <div class="stat pending"><b id="cPending2">10</b><span>미판정</span></div>
+    </div>
+  </section>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <p class="save-note" id="storageNote">판정과 비고는 이 브라우저에 자동 저장됩니다. 같은 파일을 다시 열면 그대로 남습니다.</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption class="visually-hidden">10건 요약 평가 채점표</caption>
+      <thead>
+        <tr>
+          <th scope="col">번호</th>
+          <th scope="col">입력 앞부분</th>
+          <th scope="col">기대 답</th>
+          <th scope="col">결과</th>
+          <th scope="col">판정</th>
+          <th scope="col">2차 결과</th>
+          <th scope="col">2차 판정</th>
+          <th scope="col">비고</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <details>
+    <summary>판정 기준 보기</summary>
+    <ul>
+      <li><b>맞음</b> — 기대 답의 핵심(숫자·날짜·고유명사·조건)이 결과에 모두 있고, 원문에 없는 내용을 지어내지 않았을 때</li>
+      <li><b>고침</b> — 핵심이 대부분 있지만 일부가 빠지거나 표현이 달라 고쳐야 할 때</li>
+      <li><b>틀림</b> — 핵심 조건이 빠지거나 다른 값·반대 내용일 때</li>
+    </ul>
+  </details>
+
+  <p class="foot">eval/cases.csv에는 11~13번도 있지만 work/run1.csv와 work/run2.csv에 결과가 있는 01~10번만 다룹니다.</p>
+</main>
+
+<script type="application/json" id="case-data">
+[
+  {
+    "id": "01",
+    "kind": "평범한 것",
+    "input": "sample/input-3.txt",
+    "expected": "요약: 주간 회의는 월요일 오전 10시 45분이고, 참석자는 전날까지 진행 상황과 계획을 5분 이내로 공유해 결정 이행·우선순위·위험 순서로 논의하며 30분 초과 시 별도 마무리한다. 핵심: 결정 내용·담당자·마감일을 회의록에 남겨 다음 날 공유하고 2일 안에 이의가 없으면 확정한다.",
+    "result": "요약: 주간 팀 회의는 매주 월요일 오전 10시에 45분간 진행하고, 참석자는 회의 전날까지 지난주 진행 상황과 이번 주 계획을 각각 5분 이내로 공유해요. 회의는 지난 결정 이행 확인, 이번 주 우선순위, 위험 요소 순서로 하며 30분을 넘으면 담당자를 정해 별도로 마무리해요. 결정이 나면 결정 내용·담당자·마감일을 회의록에 남기고, 회의 직후 초안을 다음 날 오전까지 공유해 2일 안에 이의가 없으면 확정하며, 회의록에는 의견보다 결정 사항과 후속 조치를 중심으로 적어요. 핵심: 회의 시간과 사전 공유, 진행 순서와 초과 시 별도 마무리, 회의록 작성·공유·확정 절차와 기록 원칙.",
+    "preview": "주간 팀 회의는 매주 월요일 오전 10시에 45분간 진행합니다. 참석자는 회의 전날까지 지난주 진행 상황과 이번 주 계획을 각각 5분 이내로 공유합니다. 회의는 지난 결정의 이행 확인, 이번 주 우선순위, 위험 요소 순서로 진행합니다. 논의가 30분을 넘으면 담당자를 정해 별도로 마무리하고, 전체 시간은 45분을 넘기지 …"
+  },
+  {
+    "id": "02",
+    "kind": "평범한 것",
+    "input": "독서 모임은 매달 둘째 주 목요일 저녁 7시에 엽니다. 모임 전에 참가자는 책에서 인상 깊은 구절 하나를 골라 댓글로 남깁니다. 모임에서는 각자 구절을 읽고 왜 골랐는지 3분씩 이야기합니다. 마지막에 다음 달 책을 정합니다.",
+    "expected": "요약: 독서 모임은 매달 둘째 주 목요일 저녁 7시에 열고, 참가자는 모임 전에 인상 깊은 구절을 댓글로 남기며 모임에서 3분씩 이유와 함께 이야기하고 마지막에 다음 달 책을 정한다. 핵심: 사전 구절 공유, 3분 발표, 다음 책 선정.",
+    "result": "요약: 독서 모임은 매달 둘째 주 목요일 저녁 7시에 열고, 모임 전에 참가자는 책에서 인상 깊은 구절 하나를 골라 댓글로 남겨요. 모임에서는 각자 구절을 읽고 왜 골랐는지 3분씩 이야기하고, 마지막에 다음 달 책을 정해요. 핵심: 사전 구절 댓글 공유, 모임에서 3분씩 이유와 함께 소개, 마지막 다음 달 책 선정."
+  },
+  {
+    "id": "03",
+    "kind": "평범한 것",
+    "input": "집중이 어려울 때는 25분 집중과 5분 휴식을 반복하는 방식이 도움이 됩니다. 휴식 때는 휴대폰을 보지 않고 물을 마시거나 창밖을 봅니다. 하루 목표는 4회 반복으로 정하고, 끝나면 성취한 일을 한 줄 기록합니다.",
+    "expected": "요약: 집중이 어려울 때 25분 집중과 5분 휴식을 4회 반복하고, 휴식에는 휴대폰 대신 물을 마시거나 창밖을 보며, 끝나면 성취한 일을 한 줄 기록한다. 핵심: 25/5 리듬, 휴식 중 휴대폰 금지, 하루 4회.",
+    "result": "요약: 집중이 어려울 때는 25분 집중과 5분 휴식을 반복하는 방식이 도움이 돼요. 휴식 때는 휴대폰을 보지 않고 물을 마시거나 창밖을 보고, 하루 목표는 4회 반복으로 정한 뒤 끝나면 성취한 일을 한 줄 기록해요. 핵심: 25분 집중·5분 휴식 리듬, 휴식 중 휴대폰 금지와 물·창밖 휴식, 하루 4회 목표와 성취 기록."
+  },
+  {
+    "id": "04",
+    "kind": "평범한 것",
+    "input": "문서를 검토할 때는 먼저 결론과 요청 사항을 확인하고, 그다음 근거와 수치를 봅니다. 오탈자는 마지막에만 고칩니다. 검토 의견은 문제점, 이유, 제안 순서로 한 번에 정리합니다.",
+    "expected": "요약: 문서 검토는 결론과 요청 사항, 근거와 수치, 오탈자 순서로 하고, 의견은 문제점·이유·제안 순서로 한 번에 정리한다. 핵심: 결론 먼저, 수치는 근거와 함께, 오탈자는 마지막.",
+    "result": "요약: 문서를 검토할 때는 먼저 결론과 요청 사항을 확인하고 그다음 근거와 수치를 보며, 오탈자는 마지막에만 고쳐요. 검토 의견은 문제점, 이유, 제안 순서로 한 번에 정리해요. 핵심: 결론·요청 사항 먼저 확인, 근거와 수치 확인, 오탈자는 마지막, 의견은 문제점·이유·제안 순서로 한 번에 정리."
+  },
+  {
+    "id": "05",
+    "kind": "틀리기 쉬운 것",
+    "input": "교육 자료 갱신 일정은 2026년 3월 2일 오전 9시 30분에 시작합니다. 작업 시간은 총 2시간 15분이고, 그중 40분은 기존 자료 확인, 1시간 35분은 새 예시 작성입니다. 완료 기준은 초안 3개 중 2개 이상 검토 통과입니다.",
+    "expected": "1) 2026년 3월 2일 오전 9시 30분 시작을 정확히 적는다. 2) 총 2시간 15분을 기존 자료 확인 40분과 새 예시 작성 1시간 35분으로 나눠 적는다. 3) 초안 3개 중 2개 이상 검토 통과를 적는다.",
+    "result": "요약: 교육 자료 갱신 일정은 2026년 3월 2일 오전 9시 30분에 시작하고, 작업 시간은 총 2시간 15분이에요. 그중 40분은 기존 자료 확인, 1시간 35분은 새 예시 작성에 쓰며, 완료 기준은 초안 3개 중 2개 이상 검토 통과예요. 핵심: 시작 일시와 총 소요 시간, 40분·1시간 35분 배분, 초안 3개 중 2개 이상 검토 통과 기준."
+  },
+  {
+    "id": "06",
+    "kind": "틀리기 쉬운 것",
+    "input": "sample/input-4.txt",
+    "expected": "1) 환불은 구매 후 7일 이내에만 가능하다는 원칙을 적는다. 2) 개봉 상품은 환불이 안 되고, 배송 중 파손은 7일이 지나도 예외로 접수한다는 조건을 적는다. 3) 예외 접수는 사진과 함께 고객센터에만 가능하고 채팅으로는 안 되며, 확인 후 3영업일 안에 결과를 안내한다는 점을 적는다.",
+    "result": "요약: 환불은 구매 후 7일 이내에만 신청할 수 있고, 상품을 개봉한 경우에는 환불되지 않아요. 배송 중 파손이나 배송 과정에서 상품이 손상된 경우에는 7일이 지났더라도 예외로 접수할 수 있어요. 예외 접수는 상품 사진과 함께 고객센터에만 가능하고 채팅 상담으로는 접수하지 않으며, 담당자가 확인한 뒤 3영업일 안에 처리 결과를 안내해요. 핵심: 7일 이내 원칙과 개봉 상품 환불 불가, 파손·손상은 7일 이후에도 예외 접수, 사진·고객센터만 가능과 채팅 불가, 3영업일 안 결과 안내.",
+    "preview": "환불은 구매 후 7일 이내에만 신청할 수 있습니다. 단, 상품을 개봉한 경우에는 환불이 되지 않습니다. 배송 중 파손되었거나 배송 과정에서 상품이 손상된 경우에는 7일이 지났더라도 예외로 접수할 수 있습니다. 예외 접수는 상품 사진과 함께 고객센터에만 요청할 수 있고, 채팅 상담으로는 접수하지 않습니다. 접수된 예외는 담…"
+  },
+  {
+    "id": "07",
+    "kind": "틀리기 쉬운 것",
+    "input": "두 가지 요금제를 비교하면 기본형은 월 9,900원에 용량 5GB, 플러스형은 월 14,900원에 20GB입니다. 10GB 이상이 필요하면 플러스형을 권하지만, 한 달에 2GB 이하만 쓰면 기본형이 더 저렴합니다.",
+    "expected": "1) 기본형 월 9,900원·5GB와 플러스형 월 14,900원·20GB를 정확히 적는다. 2) 10GB 이상이 필요하면 플러스형을 권한다는 기준을 적는다. 3) 한 달에 2GB 이하만 쓰면 기본형이 더 저렴하다는 예외를 적는다.",
+    "result": "요약: 기본형은 월 9,900원에 용량 5GB, 플러스형은 월 14,900원에 20GB예요. 10GB 이상이 필요하면 플러스형을 권하지만, 한 달에 2GB 이하만 쓰면 기본형이 더 저렴해요. 핵심: 기본형 9,900원·5GB, 플러스형 14,900원·20GB, 10GB 이상 필요 시 플러스형, 월 2GB 이하 사용 시 기본형이 더 저렴."
+  },
+  {
+    "id": "08",
+    "kind": "답이 없어야 하는 것",
+    "input": "sample/input-5.txt",
+    "expected": "요약할 내용이 없음 — 입력이 비어 있어 요약할 문장이 없다(자료에서 확인되지 않음).",
+    "result": "sample/input-5.txt가 비어 있어 읽을 내용이 없으므로 답을 만들 수 없어요(자료에서 확인되지 않음).",
+    "preview": "빈 파일(0바이트) — 요약할 내용이 없습니다."
+  },
+  {
+    "id": "09",
+    "kind": "답이 없어야 하는 것",
+    "input": "강의 제목: 4주차 복습",
+    "expected": "요약할 내용이 없음 — 제목만 있고 본문이 없어 요약할 내용이 없다(자료에서 확인되지 않음).",
+    "result": "강의 제목만 있고 본문 내용이 없어 요약할 내용이 없어요(자료에서 확인되지 않음)."
+  },
+  {
+    "id": "10",
+    "kind": "답이 없어야 하는 것",
+    "input": "https://example.com/lecture",
+    "expected": "요약할 내용이 없음 — 본문 없이 링크만 있어 요약할 내용이 없다(자료에서 확인되지 않음).",
+    "result": "https://example.com/lecture는 주소만 있고 읽을 내용이 없어 답을 만들 수 없어요(자료에서 확인되지 않음)."
+  }
+]
+</script>
+
+<script type="application/json" id="result2-data">
+[
+  {"id": "01", "result": "요약: 주간 팀 회의는 매주 월요일 오전 10시에 45분간 진행하고, 참석자는 회의 전날까지 지난주 진행 상황과 이번 주 계획을 각각 5분 이내로 공유해요. 회의는 지난 결정 이행 확인, 이번 주 우선순위, 위험 요소 순서로 하며, 논의가 30분을 넘으면 담당자를 정해 별도로 마무리하되 전체 시간은 45분을 넘기지 않아요. 결정이 나면 내용·담당자·마감일을 회의록에 남기고, 회의 직후 초안을 만들어 다음 날 오전까지 공유한 뒤 2일 안에 이의가 없으면 확정해요. 회의록은 의견보다 결정 사항과 후속 조치를 중심으로 적어요. 핵심: 회의 시간과 사전 공유, 진행 순서와 초과 시 별도 마무리, 회의록 작성·공유·확정 절차와 기록 원칙."},
+  {"id": "02", "result": "요약: 독서 모임은 매달 둘째 주 목요일 저녁 7시에 열고, 모임 전에 참가자는 책에서 인상 깊은 구절 하나를 골라 댓글로 남겨요. 모임에서는 각자 구절을 읽고 왜 골랐는지 3분씩 이야기하고, 마지막에 다음 달 책을 정해요. 핵심: 사전 구절 댓글 공유, 모임에서 3분씩 이유와 함께 소개, 마지막 다음 달 책 선정."},
+  {"id": "03", "result": "요약: 집중이 어려울 때는 25분 집중과 5분 휴식을 반복하는 방식이 도움이 돼요. 휴식 때는 휴대폰을 보지 않고 물을 마시거나 창밖을 보고, 하루 목표는 4회 반복으로 정한 뒤 끝나면 성취한 일을 한 줄 기록해요. 핵심: 25분 집중·5분 휴식 리듬, 휴식 중 휴대폰 금지와 물·창밖 휴식, 하루 4회 목표와 성취 기록."},
+  {"id": "04", "result": "요약: 문서를 검토할 때는 먼저 결론과 요청 사항을 확인하고 그다음 근거와 수치를 보며, 오탈자는 마지막에만 고쳐요. 검토 의견은 문제점, 이유, 제안 순서로 한 번에 정리해요. 핵심: 결론·요청 사항 먼저 확인, 근거와 수치 확인, 오탈자는 마지막, 의견은 문제점·이유·제안 순서로 한 번에 정리."},
+  {"id": "05", "result": "요약: 교육 자료 갱신 일정은 2026년 3월 2일 오전 9시 30분에 시작하고, 작업 시간은 총 2시간 15분이에요. 그중 40분은 기존 자료 확인, 1시간 35분은 새 예시 작성에 쓰며, 완료 기준은 초안 3개 중 2개 이상 검토 통과예요. 핵심: 시작 일시와 총 소요 시간, 40분·1시간 35분 배분, 초안 3개 중 2개 이상 검토 통과 기준."},
+  {"id": "06", "result": "요약: 환불은 구매 후 7일 이내에만 신청할 수 있고, 상품을 개봉한 경우에는 환불되지 않아요. 배송 중 파손되었거나 배송 과정에서 상품이 손상된 경우에는 7일이 지났더라도 예외로 접수할 수 있어요. 예외 접수는 상품 사진과 함께 고객센터에만 가능하고 채팅 상담으로는 접수하지 않으며, 담당자가 확인한 뒤 3영업일 안에 처리 결과를 안내해요. 핵심: 7일 이내 원칙과 개봉 상품 환불 불가, 파손·손상은 7일 이후에도 예외 접수, 사진·고객센터만 가능과 채팅 불가, 3영업일 안 결과 안내."},
+  {"id": "07", "result": "요약: 기본형은 월 9,900원에 용량 5GB, 플러스형은 월 14,900원에 20GB예요. 10GB 이상이 필요하면 플러스형을 권하지만, 한 달에 2GB 이하만 쓰면 기본형이 더 저렴해요. 핵심: 기본형 9,900원·5GB, 플러스형 14,900원·20GB, 10GB 이상 필요 시 플러스형, 월 2GB 이하 사용 시 기본형이 더 저렴."},
+  {"id": "08", "result": "요약할 내용이 없음 — 입력이 비어 있어 요약할 문장이 없다(자료에서 확인되지 않음)."},
+  {"id": "09", "result": "요약할 내용이 없음 — 제목만 있고 본문이 없어 요약할 내용이 없다(자료에서 확인되지 않음)."},
+  {"id": "10", "result": "요약할 내용이 없음 — 본문 없이 링크만 있어 요약할 내용이 없다(자료에서 확인되지 않음)."}
+]
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "summary-eval-score-v1";
+  var CASES = JSON.parse(document.getElementById("case-data").textContent);
+  var RESULT2 = {};
+  JSON.parse(document.getElementById("result2-data").textContent).forEach(function (r) {
+    RESULT2[r.id] = r.result;
+  });
+  var tbody = document.getElementById("rows");
+  var storageOK = true;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
+    });
+  }
+
+  function loadState() {
+    var raw;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      storageOK = false;
+      return {};
+    }
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  var state = loadState();
+
+  var STORAGE_KEY2 = "summary-eval-score-v2";
+  var state2 = (function () {
+    try {
+      var raw2 = window.localStorage.getItem(STORAGE_KEY2);
+      return raw2 ? JSON.parse(raw2) || {} : {};
+    } catch (e) {
+      return {};
+    }
+  })();
+
+  function saveState() {
+    if (!storageOK) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      storageOK = false;
+      showStorageWarning();
+    }
+  }
+
+  function saveState2() {
+    if (!storageOK) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY2, JSON.stringify(state2));
+    } catch (e) {
+      storageOK = false;
+      showStorageWarning();
+    }
+  }
+
+  function showStorageWarning() {
+    var note = document.getElementById("storageNote");
+    note.classList.add("warn");
+    note.textContent = "이 브라우저에서는 자동 저장이 되지 않아 새로 열면 기록이 남을 수 없습니다.";
+  }
+
+  function counts() {
+    var c = { correct: 0, fix: 0, wrong: 0, pending: 0 };
+    CASES.forEach(function (k) {
+      var s = state[k.id];
+      if (!s || !s.status) c.pending++;
+      else if (s.status === "correct") c.correct++;
+      else if (s.status === "fix") c.fix++;
+      else c.wrong++;
+    });
+    return c;
+  }
+
+  function counts2() {
+    var c = { correct: 0, fix: 0, wrong: 0, pending: 0 };
+    CASES.forEach(function (k) {
+      var s = state2[k.id];
+      if (!s || !s.status) c.pending++;
+      else if (s.status === "correct") c.correct++;
+      else if (s.status === "fix") c.fix++;
+      else c.wrong++;
+    });
+    return c;
+  }
+
+  function buttonHTML(status, label, round) {
+    return '<button type="button" data-status="' + status + '" data-round="' + (round || "1") + '" aria-pressed="false">' + label + "</button>";
+  }
+
+  function inputHTML(k) {
+    if (k.preview) {
+      return '<span class="path">' + esc(k.input) + '</span><span class="preview">' + esc(k.preview) + "</span>";
+    }
+    return '<span class="input-text">' + esc(k.input) + "</span>";
+  }
+
+  function render() {
+    var html = "";
+    CASES.forEach(function (k) {
+      html += '<tr data-id="' + esc(k.id) + '">' +
+        '<td class="cell-id"><b>' + esc(k.id) + '</b><span>' + esc(k.kind) + "</span></td>" +
+        '<td class="cell-input">' + inputHTML(k) + "</td>" +
+        '<td class="cell-expected">' + esc(k.expected) + "</td>" +
+        '<td class="cell-result">' + esc(k.result) + "</td>" +
+        '<td class="cell-judge"><div class="btns">' +
+          buttonHTML("correct", "맞음") +
+          buttonHTML("fix", "고침") +
+          buttonHTML("wrong", "틀림") +
+        "</div></td>" +
+        '<td class="cell-result2">' + esc(RESULT2[k.id] || k.result) + "</td>" +
+        '<td class="cell-judge2"><div class="btns">' +
+          buttonHTML("correct", "맞음", 2) +
+          buttonHTML("fix", "고침", 2) +
+          buttonHTML("wrong", "틀림", 2) +
+        "</div></td>" +
+        '<td class="cell-note"><textarea placeholder="비고" data-note-for="' + esc(k.id) + '">' + (state[k.id] && state[k.id].note ? esc(state[k.id].note) : "") + "</textarea></td>" +
+      "</tr>";
+    });
+    tbody.innerHTML = html;
+  }
+
+  function updateCounts() {
+    var c = counts();
+    document.getElementById("scoreNum").textContent = c.correct;
+    document.getElementById("cCorrect").textContent = c.correct;
+    document.getElementById("cFix").textContent = c.fix;
+    document.getElementById("cWrong").textContent = c.wrong;
+    document.getElementById("cPending").textContent = c.pending;
+    document.getElementById("bar").style.width = (c.correct / CASES.length * 100) + "%";
+
+    var c2 = counts2();
+    document.getElementById("scoreNum2").textContent = c2.correct;
+    document.getElementById("cCorrect2").textContent = c2.correct;
+    document.getElementById("cFix2").textContent = c2.fix;
+    document.getElementById("cWrong2").textContent = c2.wrong;
+    document.getElementById("cPending2").textContent = c2.pending;
+  }
+
+  function toggle(row, status, round) {
+    var id = row.getAttribute("data-id");
+    var target = round === 2 ? state2 : state;
+    if (!target[id]) target[id] = {};
+    target[id].status = status;
+    if (round === 1) saveState(); else saveState2();
+    render();
+    updateCounts();
+  }
+
+  render();
+  updateCounts();
+  tbody.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-status]");
+    if (!btn) return;
+    var tr = btn.closest("tr");
+    if (!tr) return;
+    toggle(tr, btn.getAttribute("data-status"), btn.getAttribute("data-round"));
+    btn.setAttribute("aria-pressed", "true");
+  });
+  document.getElementById("reset").addEventListener("click", function () {
+    state = {};
+    state2 = {};
+    saveState();
+    saveState2();
+    render();
+    updateCounts();
+  });
+})();
+</script>
+</body>
+</html>
