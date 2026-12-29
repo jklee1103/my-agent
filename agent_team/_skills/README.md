@@ -12,6 +12,7 @@
 | skl_review | `skl_review.md` | 3단계 | 평가 | 검수 절차·맞음/불일치 표·이유 기재 규칙 |
 | skl_score | `skl_score.md` | 4단계 | 평가 | 지표 계산·해석·건별 판정 규칙 |
 | skl_polish | `skl_polish.md` | 5단계 | 문서 | topic.html 다듬기 6개 규칙 적용 |
+| skl_daily_board | `skl_daily_board.md` | 매일 | 문서 | 오늘의 한일·막힌일로 index.html의 Day별/전체 누적 갱신 |
 
 ## 사용 규칙
 

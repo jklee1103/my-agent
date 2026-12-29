@@ -1,0 +1,8 @@
+오늘: Day5 (2026-12-28)
+한일:
+- GitHub 등록/연결 확인
+- commit/push/pull 절차 정리
+- PR/revert/restore/Pages 준비
+막힌일: PB/PR 의미 확인
+도움이 필요한 것: 실제 GitHub 등록/push/pull은 아직
+결과물 링크: github-publish/gh.sh

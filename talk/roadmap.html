@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로드맵 — 지금에서 세 달 뒤</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100svh;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(94, 138, 255, 0.22), transparent 34%),
+      radial-gradient(circle at 92% 92%, rgba(70, 210, 160, 0.12), transparent 30%),
+      #0d1726;
+    color: #f2f6fb;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, -apple-system, sans-serif;
+    font-size: 24px;
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+  .slide {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    min-height: 100svh;
+    padding: clamp(20px, 2.2vw, 32px);
+    display: flex;
+    flex-direction: column;
+  }
+  .kicker {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #8ab4ff;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 36px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.4;
+    color: #b9c7d8;
+  }
+  .main {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 1.8vw, 24px);
+    align-items: stretch;
+    margin: 16px 0 0;
+    min-height: 0;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid #2a3f5c;
+    border-radius: 20px;
+  }
+  .when {
+    margin: 0 0 12px;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #7fe0b0;
+  }
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    line-height: 1.4;
+    color: #8ab4ff;
+  }
+  .task {
+    margin: 0 0 14px;
+    font-size: 24px;
+    line-height: 1.45;
+  }
+  .change {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid #2a3f5c;
+    font-size: 24px;
+    line-height: 1.45;
+    color: #d7e0ee;
+  }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .slide { min-height: auto; }
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<main class="slide">
+  <header>
+    <p class="kicker">로드맵</p>
+    <h1>지금에서 세 달 뒤</h1>
+    <p class="sub">각 시점의 할 일과 그때 달라지는 점을 한 줄로 보여 줍니다.</p>
+  </header>
+
+  <div class="main">
+    <section class="card" aria-labelledby="week">
+      <p class="when" id="week">일주일 뒤</p>
+      <h3>할 일</h3>
+      <p class="task">온라인으로 LLM을 호출해 일일 교육내용을 직접 갱신해요.</p>
+      <h3>달라지는 점</h3>
+      <p class="change">사람이 옮겨 적는 대신, 온라인 LLM 호출로 그날 내용을 직접 업데이트하는 흐름이 생겨요.</p>
+    </section>
+
+    <section class="card" aria-labelledby="month">
+      <p class="when" id="month">한 달 뒤</p>
+      <h3>할 일</h3>
+      <p class="task">LLM Wiki 형태의 단순한 위키에 핵심 추천 내용을 입력해 봐요.</p>
+      <h3>달라지는 점</h3>
+      <p class="change">핵심 추천 내용을 위키에 직접 넣어 보고, 무엇이 남는지 확인할 수 있어요.</p>
+    </section>
+
+    <section class="card" aria-labelledby="quarter">
+      <p class="when" id="quarter">세 달 뒤</p>
+      <h3>할 일</h3>
+      <p class="task">각 단계의 과업 수행 에이전트를 돌려, 단계별로 자동 수행할 수 있는 IPOV 딕셔너리를 완성하고 수행 번호에 따라 서브에이전트가 맡도록 해요.</p>
+      <h3>달라지는 점</h3>
+      <p class="change">단계별로 누가 무엇을 할지 정리되어, 수행 번호에 따라 서브에이전트가 자동으로 진행할 수 있어요.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

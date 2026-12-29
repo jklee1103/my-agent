@@ -2,122 +2,31 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>현황판</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현황판 — 최종 페이지로 이동</title>
+<meta http-equiv="refresh" content="0; url=../../index.html">
 <style>
-body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 2em; line-height: 1.6; }
-.tabs { margin-bottom: 1em; }
-.tab { display: inline-block; margin: 0.3em 0.1em; padding: 0.5em 1em; border: 1px solid #aaa; background: #f9f9f9; cursor: pointer; border-radius: 3px; }
-.tab:hover { background: #eee; }
-.tab.active { background: #ddd; font-weight: bold; border-color: #666; }
-.content { display: none; margin-top: 1em; padding: 1em 1.5em; border: 1px solid #aaa; border-radius: 3px; background: #fafafa; }
-.content.active { display: block; }
-h2 { margin: 0 0 0.8em 0; font-size: 1.2em; }
-.status-list { list-style: none; padding: 0; }
-.status-list li { margin: 0.4em 0; padding: 0.3em 0.5em; background: #f0f0f0; border-left: 3px solid #ccc; }
-.status-list li.done { border-left-color: #4a9; background: #eaf6ee; }
-.status-list li.pending { border-left-color: #e8a; background: #fff8f0; }
-.status-list li .mark { display: inline-block; width: 1.2em; text-align: center; font-weight: bold; }
-.status-list li.done .mark { color: #4a9; }
-.status-list li.pending .mark { color: #e8a; }
-.link { color: #336; text-decoration: none; }
-.link:hover { text-decoration: underline; }
-.section-title { color: #555; font-size: 0.9em; margin-bottom: 0.5em; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #0f1b2d;
+    color: #f4f7fb;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-size: 24px;
+    line-height: 1.6;
+  }
+  .box { max-width: 720px; text-align: center; }
+  a { color: #9dc1ff; }
 </style>
 </head>
 <body>
-
-<h1>현황판</h1>
-
-<div class="tabs">
-<span class="tab active" onclick="showTab('overview')">개요</span>
-<span class="tab" onclick="showTab('phase0')">0단계</span>
-<span class="tab" onclick="showTab('phase1')">1단계</span>
-<span class="tab" onclick="showTab('phase2')">2단계</span>
-<span class="tab" onclick="showTab('phase3')">3단계</span>
-<span class="tab" onclick="showTab('phase4')">4단계</span>
-<span class="tab" onclick="showTab('phase5')">5단계</span>
-</div>
-
-<div class="content active" id="overview">
-<div class="section-title">전체 진행 상황</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> 현재 단계: 5단계 완료</li>
-<li class="done"><span class="mark">✓</span> 주제: AX 컨설턴트 수업 핵심 3개</li>
-<li class="done"><span class="mark">✓</span> 작업자: 이진권</li>
-</ul>
-</div>
-
-<div class="content" id="phase0">
-<h2>0단계 · 착수준비</h2>
-<div class="section-title">메모장·계획표 작성</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> memo.txt 작성 (이름·주제·현재 방법)</li>
-<li class="done"><span class="mark">✓</span> agents-plan.md 작성 (에이전트 5개 계획표)</li>
-<li class="done"><span class="mark">✓</span> 에이전트 5개 정의 완료</li>
-</ul>
-</div>
-
-<div class="content" id="phase1">
-<h2>1단계 · 주제정의</h2>
-<div class="section-title">주제 인터뷰·요구사항 정의·초안</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> 주제 인터뷰 진행 (계획 담당)</li>
-<li class="done"><span class="mark">✓</span> requirements.md 작성 (요구사항 7가지)</li>
-<li class="done"><span class="mark">✓</span> draft.md 초안 작성</li>
-</ul>
-<p>주제 페이지: <a class="link" href="../50_문서화/topic.html">topic.html</a></p>
-</div>
-
-<div class="content" id="phase2">
-<h2>2단계 · 작업설계</h2>
-<div class="section-title">작업 표·통과 기준 설계</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> 통과 기준 인터뷰 (계획 담당)</li>
-<li class="done"><span class="mark">✓</span> tasks.md 작성 (작업 3개)</li>
-</ul>
-</div>
-
-<div class="content" id="phase3">
-<h2>3단계 · 실행</h2>
-<div class="section-title">개발 실행·검수 반복</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> 작업 1 실행 → 검수 → 수정 → 재검수</li>
-<li class="done"><span class="mark">✓</span> 작업 2 실행 → 검수 → 수정 → 재검수</li>
-<li class="done"><span class="mark">✓</span> 작업 3 실행 → 검수 → 수정 → 재검수</li>
-</ul>
-<p>검수 결과: <a class="link" href="../30_실행/work/review.md">review.md</a></p>
-</div>
-
-<div class="content" id="phase4">
-<h2>4단계 · 평가</h2>
-<div class="section-title">테스트 10건·채점·지표 해석</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> 테스트 10건 생성 (cases.md)</li>
-<li class="done"><span class="mark">✓</span> 채점 수행 (score.md)</li>
-<li class="done"><span class="mark">✓</span> 지표 해석 기록 (eval-summary.md)</li>
-</ul>
-</div>
-
-<div class="content" id="phase5">
-<h2>5단계 · 문서화</h2>
-<div class="section-title">주제 페이지·현황판 완성</div>
-<ul class="status-list">
-<li class="done"><span class="mark">✓</span> topic.html 작성 (7개 항목)</li>
-<li class="done"><span class="mark">✓</span> 주제 페이지 다듬기 적용</li>
-<li class="done"><span class="mark">✓</span> 범위 조정 반영 (리뷰 담당 제안)</li>
-<li class="done"><span class="mark">✓</span> index.html 현황판 완성</li>
-</ul>
-<p>주제 페이지: <a class="link" href="topic.html">topic.html</a></p>
-</div>
-
-<script>
-function showTab(name) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-  document.getElementById(name).classList.add('active');
-  event.target.classList.add('active');
-}
-</script>
-
+  <div class="box">
+    <p>최종 현황판으로 이동합니다.</p>
+    <p><a href="../../index.html">바로 열기</a></p>
+  </div>
 </body>
 </html>

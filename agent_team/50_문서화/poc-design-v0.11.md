@@ -94,8 +94,9 @@ my_agent_1wk/                     # 현재 작업 폴더 (루트)
 │   │       ├── step-2/
 │   │       └── step-3/
 │   ├── 40_평가/                  # Day 4 평가 산출 (요구 5)
+│   ├── index.html                # 최종 현황판 (요구 1, 7) — 루트에 최종본
 │   ├── 50_문서화/                # Day 5 문서화 산출
-│   │   ├── index.html            # 현황판 (요구 1, 7) — 5단계 완료 표시
+│   │   ├── index.html            # 루트로 보내는 리다이렉트
 │   │   ├── topic.html            # 주제 페이지 (요구 6) — 7개 항목, '아직' 포함
 │   │   └── poc-design-v0.12.md   # 이 파일
 │   ├── _skills/                  # 스킬 저장 폴더
@@ -134,13 +135,13 @@ my_agent_1wk/                     # 현재 작업 폴더 (루트)
 
 ### 3.1 현황판(index.html) 현재 상태
 
-현재 `agent_team/50_문서화/index.html`은 0~5단계 탭 구조의 현황판이다. 5단계(문서화)가 ✓ 완료로 표시되어 있고, topic.html 링크만 있다.
+현재 루트의 `index.html`이 최종 현황판이다. 목표·로드맵·Day별 요약·막힌 것과 도움·결과물 링크 5개 탭의 누적 구조이고, Day 2~4는 완료, Day 5와 Day 6은 예정이다. `agent_team/50_문서화/index.html`은 루트로 보내는 리다이렉트다.
 
 ### 3.2 오늘 강의 내용(주제별) 정리 위치
 
-매일 강의에서 다룬 주제를 현황판 **개요 탭**에 핵심만 남긴다. 상세는 md 파일로 분리한다.
+매일 강의에서 다룬 주제를 현황판에 핵심만 남긴다. 상세는 md 파일로 분리한다.
 
-**개요 탭에 남길 형식 (매일 추가)** — 각 항목을 bullet로 표시:
+**현황판에 남길 형식 (매일 추가)** — 각 항목을 bullet로 표시:
 
 - **Day N (날짜)**: 오늘 날짜
 - **주제**: [강의 제목]
@@ -303,7 +304,7 @@ topic.html의 성공 기준 현재 값:
 2. **오늘 다룬 주제 목록** (bullets)
 3. **핵심 3개** (번호 목록, concept/절차/프롬프트 구분)
 4. **위키 등록 후보** (한 줄, md 또는 스킬 형태)
-5. **상세 링크** — wiki/ md 파일 또는 현황판 개요 탭
+5. **상세 링크** — wiki/ md 파일 또는 현황판 Day별 요약 탭
 
 ### 4.3 탭 누적 구성 (iframe 방식)
 
@@ -504,7 +505,7 @@ Day 4 평가 방식([05-day4-eval.html](https://upstage-ssac.vercel.app/05-day4-
 
 ### 7.3 현황판에 표시할 점수
 
-index.html 개요 탭에 오늘 점수를 한 줄로 추가한다.
+루트 `index.html`의 Day별 요약 탭에 오늘 점수를 한 줄로 추가한다.
 
 ```
 ■ Day N 평가
@@ -662,7 +663,8 @@ github-publish 스킬로 최종 파일을 업로드한다. GitHub 아이디: `jk
 
 | 파일 | 위치 | 공개 주소 뒤 경로 |
 |---|---|---|
-| 현황판 | agent_team/50_문서화/index.html | `/` 또는 `/현황판/` |
+| 현황판 | `index.html` (루트) | `/` |
+| 현황판 리다이렉트 | `agent_team/50_문서화/index.html` | `/agent_team/50_문서화/` → `/` |
 | 주제 페이지 | agent_team/50_문서화/topic.html | `/topic.html` |
 | 발표 intro | talk/intro.html | `/talk/intro.html` |
 | 발표 roadmap | talk/roadmap.html | `/talk/roadmap.html` |
@@ -673,7 +675,7 @@ github-publish 스킬로 최종 파일을 업로드한다. GitHub 아이디: `jk
 
 ### 9.3 결과 화면 노출
 
-공개 주소 `https://jklee1103.github.io/my-agent/app/` 뒤에 app/index.html을 붙여 결과 화면을 노출한다. 현황판 5단계(phase5) 문서화에 아래 3개 링크를 추가한다.
+공개 주소 `https://jklee1103.github.io/my-agent/app/` 뒤에 app/index.html을 붙여 결과 화면을 노출한다. 루트 현황판의 결과물 링크 탭에 아래 3개 링크를 추가한다.
 
 - 저장소: `https://github.com/jklee1103/my-agent`
 - 공개 주소: `https://jklee1103.github.io/my-agent/`
@@ -708,7 +710,7 @@ github-publish 스킬로 최종 파일을 업로드한다. GitHub 아이디: `jk
 - **Day 5 — 문서화**
   - talk/intro.html 작성 (과제 소개 1분 화면)
   - talk/roadmap.html 작성 (로드맵 1분 화면, 일주일 뒤 할 일: 숫자·날짜·고유명사 누락 예방)
-  - 현황판 GitHub 링크 3개 추가 + 오늘 칸(Day 5) 갱신
+  - 루트 현황판 GitHub 링크 3개 추가 + Day 5 칸 갱신
 
 - **github-publish**
   - 최종 파일 8개를 GitHub에 업로드
