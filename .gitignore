@@ -1,4 +1,6 @@
-github-publish/
+github-publish/.cred
+github-publish/*.key
+github-publish/*.pem
 .env
 *.mp4
 *.mov

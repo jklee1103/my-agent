@@ -1309,6 +1309,21 @@
       }
     }
 
+    function focusWithoutScroll(element) {
+      if (!element || element.offsetParent === null || !element.focus) { return false; }
+      try { element.focus({ preventScroll: true }); }
+      catch (error) { element.focus(); }
+      return true;
+    }
+
+    function panelHeading(panelId) {
+      var panel = document.getElementById(panelId);
+      var heading = panel ? panel.querySelector('h2') : null;
+      if (!heading) { return null; }
+      if (!heading.hasAttribute('tabindex')) { heading.setAttribute('tabindex', '-1'); }
+      return heading;
+    }
+
     tabs.forEach(function (tab, index) {
       tab.addEventListener('click', function () { selectTab(tab); });
       tab.addEventListener('keydown', function (event) {
@@ -1359,7 +1374,9 @@
     var viewMode = 'day';
     var DAY_DATES = { 2: '2026-12-22', 3: '2026-12-23', 4: '2026-12-24', 5: '2026-12-28' };
 
-    function setDay(day, switchToSummary, mode) {
+    function setDay(day, switchToSummary, mode, options) {
+      options = options || {};
+      var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
       selectedDay = day;
       viewMode = mode || 'day';
       var isDay2 = day === 2;
@@ -1446,32 +1463,55 @@
       }
 
       if (switchToSummary) {
-        selectTab(document.getElementById('tab3'), true);
+        selectTab(document.getElementById('tab3'), false);
       }
+
+      var focused = options.focusEl ? focusWithoutScroll(options.focusEl) : false;
+      if (!focused && switchToSummary) {
+        focused = focusWithoutScroll(panelHeading('panel3'));
+      }
+      window.scrollTo(0, scrollY);
+      window.requestAnimationFrame(function () {
+        window.scrollTo(0, scrollY);
+      });
     }
 
     dayButtons.forEach(function (button) {
       button.addEventListener('click', function () {
         var switchToSummary = button.getAttribute('data-switch') !== 'false';
-        setDay(Number(button.getAttribute('data-day')), switchToSummary, 'day');
+        setDay(Number(button.getAttribute('data-day')), switchToSummary, 'day', { focusEl: button });
       });
     });
 
     dayChips.forEach(function (button) {
       button.addEventListener('click', function () {
         if (button.getAttribute('data-day') === 'all') {
-          setDay(selectedDay, true, 'all');
+          setDay(selectedDay, true, 'all', { focusEl: button });
         } else {
-          setDay(Number(button.getAttribute('data-day')), true, 'day');
+          setDay(Number(button.getAttribute('data-day')), true, 'day', { focusEl: button });
         }
       });
     });
 
     showAll.addEventListener('click', function () {
-      setDay(selectedDay, true, 'all');
+      setDay(selectedDay, true, 'all', { focusEl: showAll });
+    });
+
+    function tabFromHash() {
+      var match = /^#tab([1-5])$/.exec(window.location.hash || '');
+      return match ? document.getElementById('tab' + match[1]) : null;
+    }
+
+    window.addEventListener('hashchange', function () {
+      var tab = tabFromHash();
+      if (tab) { selectTab(tab, false); }
     });
 
     setDay(5, false);
+    var initialTab = tabFromHash();
+    if (initialTab) {
+      selectTab(initialTab, false);
+    }
   })();
 </script>
 </body>
