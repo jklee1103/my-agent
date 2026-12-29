@@ -5,18 +5,20 @@
 1. Day #와 그날 입력(한일/막힌일/도움/결과물 링크)을 읽는다.
 2. 내부 LLM API(OpenAI 호환 chat/completions)로 3~5번 섹션 내용을 만든다.
 3. index.html의 해당 Day 블록과 '전체 누적' 항목을 교체하고, 새 날이면 Day6 블록을 추가한다.
-4. 로컬 링크 존재 여부, 외부 링크 0개, 태그 짝을 확인한다.
+4. 로컬 링크 존재 여부와 태그 짝을 확인하고, 외부 링크는 경고로 알려준다.
 
-API 키는 코드/로그에 쓰지 않고 환경변수에서 읽는다.
-  export LLM_API_KEY=...              (필수)
-  export LLM_BASE_URL=http://host/v1   (기본값 http://localhost:8000/v1)
-  export LLM_MODEL=모델명              (필수)
+API 키는 코드/로그에 쓰지 않고 환경변수 또는 키 파일에서 읽는다.
+  export LLM_API_KEY=...                                       (환경변수 방식)
+  python3 update_daily_board.py --api-key-file /path/key.rtf   (파일 방식, RTF 지원)
+  export LLM_BASE_URL=http://host/v1   (기본값 https://api.upstage.ai/v1, Upstage 호스팅)
+  export LLM_MODEL=모델명              (필수: 표시 이름이 아니라 API에 등록된 ID)
 """
 
 import argparse
 import json
 import os
 import re
+import stat
 import sys
 import urllib.error
 import urllib.request
@@ -26,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_INDEX = ROOT / "index.html"
+DEFAULT_BASE_URL = "https://api.upstage.ai/v1"
 SUPPORTED_DAYS = (2, 3, 4, 5, 6)
 DEFAULT_DATES = {2: "2026-12-22", 3: "2026-12-23", 4: "2026-12-24", 5: "2026-12-28"}
 STATUS_CLASS = {"완료": "done", "예정": "todo", "아직": "hold"}
@@ -46,9 +49,10 @@ def parse_args(argv=None):
     parser.add_argument("--source", default=str(DEFAULT_INDEX), help="읽을 index.html 경로")
     parser.add_argument("--output", default=str(DEFAULT_INDEX), help="쓸 index.html 경로")
     parser.add_argument("--status", choices=tuple(STATUS_CLASS), help="상태 (생략 시 날짜로 판단)")
-    parser.add_argument("--base-url", default=os.environ.get("LLM_BASE_URL", "http://localhost:8000/v1"))
-    parser.add_argument("--model", default=os.environ.get("LLM_MODEL", ""))
+    parser.add_argument("--base-url", default=os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL), help="LLM API 기본 주소 (기본값: Upstage 호스팅)")
+    parser.add_argument("--model", default=os.environ.get("LLM_MODEL", ""), help="API에 등록된 모델 ID (표시 이름 'Solar Mini 4.5'와 다를 수 있음)")
     parser.add_argument("--api-key-env", default="LLM_API_KEY")
+    parser.add_argument("--api-key-file", default=os.environ.get("LLM_API_KEY_FILE", ""), help="API 키가 든 텍스트/RTF 파일 경로")
     parser.add_argument("--ask-key", action="store_true", help="실행할 때 API 키를 숨김 입력으로 받아요")
     parser.add_argument("--dry-run", action="store_true", help="LLM 호출만 하고 파일은 쓰지 않음")
     return parser.parse_args(argv)
@@ -133,13 +137,13 @@ __TASKS__
 
 [작성 규칙]
 - 3-1 진행한 일: 입력의 한일을 3~6개 불릿으로 요약한다. 세부가 없으면 확인된 범위만 쓴다.
-- 3-2 핵심 숫자: 라벨/값 4개. 입력에 있는 숫자만 쓰고, 없으면 '아직'.
-- 3-3 index 작성 방법: 문서 담당이 이 현황판을 어떤 기준으로 만들었는지 1문단.
-- 3-4는 방법/흐름 표가 있을 때만 채운다. 없으면 null.
+- 3-2 핵심 숫자: 라벨/값 4개. 숫자/횟수/기준만 쓰고, '한일 수 4', '리허설 1회', '위키 후보 3개', '발표 5분 이내'처럼 셀 수 있는 값으로 쓴다. 네 번째는 5-2 후보가 0이면 '아직', 1~3이면 그 수를 쓴다. 링크 경로는 값으로 쓰지 않는다. 없으면 '아직'.
+- 3-3 index 작성 방법: 제목은 반드시 "3-3 index 작성 방법"으로 쓰고, 문서 담당이 이 현황판을 어떤 기준으로 만들었는지 1문단.
+- 3-4: 입력에 흐름/리허설/질의응답/마무리 같은 준비 흐름이 있으면 제목은 "3-4. 발표 준비 흐름"으로 하고, 3~4행 표로 채운다. 각 행은 단계, 확인 내용, 주의다. points는 비워 둔다. 없으면 null.
 - 4-1 막힌 것: 없으면 ['없음'].
 - 4-2 도움이 필요한 것: 없으면 ['아직'].
 - 5-1 주제별 정리: 주제 3개(없으면 확인된 만큼)와 각 핵심 정리/상세 자료 경로.
-- 5-2 위키 등록 후보: 3개. '등록 대상 md'는 항상 '아직'.
+- 5-2 위키 등록 후보: 3개로 채운다. '등록 대상 md'는 항상 '아직'이고, 실제 등록은 다음 단계에서 확정해요.
 - 5-3 기타 참조: 실제 참조 파일. 확실하지 않으면 '아직'.
 - 링크는 로컬 상대 경로만 쓴다. http/https 링크와 추측 경로는 쓰지 않는다.
 - 전체 누적 문구는 짧게, Day __DAY__ 기준으로 요약한다.
@@ -151,7 +155,7 @@ __TASKS__
   "summary_32": [{"label": "...", "value": "..."} x 4],
   "summary_33_title": "3-3 제목",
   "summary_33_text": "1문단",
-  "section_34": null 또는 {"title": "...", "caption": "...", "headers": ["..."], "rows": [["...", "..."]], "points": ["..."]},
+  "section_34": null 또는 {"title": "...", "caption": "...", "headers": ["..."], "rows": [["...", "..."]], "points": []},
   "blockers_41": ["..."],
   "blockers_42": ["..."],
   "preview_summary": "한 줄",
@@ -174,9 +178,37 @@ __TASKS__
     )
 
 
+def read_api_key_file(path):
+    """키 파일(텍스트/RTF)에서 API 키 하나를 읽는다. 키 값은 절대 출력하지 않는다."""
+    key_path = Path(path).expanduser()
+    if not key_path.is_file():
+        raise UpdateError(f"API 키 파일을 찾지 못했어요: {path}")
+    if key_path.stat().st_mode & (stat.S_IRGRP | stat.S_IROTH):
+        print(f"경고: {key_path}가 다른 사용자도 읽을 수 있어요. `chmod 600`을 권장해요.", file=sys.stderr)
+    try:
+        raw = key_path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        raise UpdateError(f"API 키 파일을 읽지 못했어요: {exc}") from exc
+
+    candidates = re.findall(r"up_[A-Za-z0-9]{16,}", raw)
+    if not candidates:
+        for line in raw.splitlines():
+            if re.search(r"api\s*key|secret|token|passw", line, re.I):
+                found = re.findall(r"[A-Za-z0-9_-]{16,}", line)
+                if found:
+                    candidates = found
+                    break
+    unique = list(dict.fromkeys(candidates))
+    if len(unique) == 1:
+        return unique[0]
+    if len(unique) > 1:
+        raise UpdateError("API 키 파일에서 키를 여러 개 찾았어요. 키 하나만 있는 파일로 정리해 주세요.")
+    raise UpdateError("API 키 파일에서 키를 찾지 못했어요. `up_...` 형태의 키가 들어 있는 파일을 지정해 주세요.")
+
+
 def call_llm(prompt, base_url, model, api_key):
     if not model:
-        raise UpdateError("LLM 모델명이 없습니다. --model 또는 LLM_MODEL을 설정하세요.")
+        raise UpdateError("LLM 모델 ID가 없습니다. --model 또는 LLM_MODEL에 API에 등록된 모델 ID를 넣으세요. 'Solar Mini 4.5'는 표시 이름일 수 있으니 AI 모델/모델 선택 화면의 정확한 ID를 확인하세요.")
     if not api_key:
         raise UpdateError(
             "LLM API 키가 없습니다. 환경변수 LLM_API_KEY를 설정하세요. 키는 코드나 로그에 남기지 않습니다."
@@ -286,10 +318,12 @@ def build_day_data(day, day_date, llm):
     if not links_52:
         raise UpdateError("LLM 응답의 links_52가 비어 있습니다.")
 
+    short_title = re.sub(rf"^Day\s*{day}\s*", "", require_string(llm, "short_title")).strip() or f"Day {day}"
+
     return {
         "day": day,
         "date": day_date,
-        "short_title": require_string(llm, "short_title"),
+        "short_title": short_title,
         "summary_31": summary_31,
         "summary_32": summary_32,
         "summary_33_title": require_string(llm, "summary_33_title"),
@@ -337,6 +371,11 @@ def ol(items):
 
 def ul(items):
     return "<ul>\n" + "\n".join(f"            <li>{escape(item)}</li>" for item in items) + "\n          </ul>"
+
+
+def ul_raw(items):
+    """이미 안전한 HTML을 포함한 목록을 만들 때 쓴다."""
+    return "<ul>\n" + "\n".join(f"            <li>{item}</li>" for item in items) + "\n          </ul>"
 
 
 def numbers(items):
@@ -448,7 +487,7 @@ def build_links_block(day, data):
     parts.append(table("주제 · 핵심 정리 · 상세 자료", ["주제", "핵심 정리", "상세 자료"], rows))
     parts.append("")
     parts.append("          <p><strong>주제별 핵심 포인트</strong></p>")
-    parts.append(ul(points))
+    parts.append(ul_raw(points))
 
     parts.append("")
     parts.append("          <h3>5-2. 2) 위키 등록 대상 목록</h3>")
@@ -541,12 +580,13 @@ def ensure_day_blocks(html, day, summary, blockers, links):
             html = replace_section(html, "day6Links", "placeholderLinks", links)
         return html
 
-    next_summary = f"day{day + 1}Summary" if day < 5 else "placeholderSummary"
-    next_blockers = f"day{day + 1}Blockers" if day < 5 else "placeholderBlockers"
-    next_links = f"day{day + 1}Links" if day < 5 else "placeholderLinks"
-    html = replace_section(html, f"day{day}Summary", next_summary, summary)
-    html = replace_section(html, f"day{day}Blockers", next_blockers, blockers)
-    html = replace_section(html, f"day{day}Links", next_links, links)
+    def next_block(suffix):
+        candidate = f"day{day + 1}{suffix}"
+        return candidate if f'id="{candidate}"' in html else f"placeholder{suffix}"
+
+    html = replace_section(html, f"day{day}Summary", next_block("Summary"), summary)
+    html = replace_section(html, f"day{day}Blockers", next_block("Blockers"), blockers)
+    html = replace_section(html, f"day{day}Links", next_block("Links"), links)
     return html
 
 
@@ -694,14 +734,26 @@ def patch_roadmap(html, day, data, status):
     row = match.group(0)
     pill = f'<span class="pill {STATUS_CLASS[status]}">{status}</span>'
     new_row = re.sub(r'<span class="pill [a-z]+">[^<]*</span>', pill, row, count=1)
+    label = re.search(r"<td>Day \d+ \([^)]*\) — ([^<]*)</td>", new_row, re.S)
+    title = label.group(1).strip() if label else ""
+    new_row = re.sub(
+        r"<td>Day \d+ \([^)]*\) — [^<]*</td>",
+        f"<td>Day {day} ({data['date']}) — {escape(title)}</td>",
+        new_row,
+        count=1,
+    )
     return html[: match.start()] + new_row + html[match.end() :]
 
 
 def patch_intro(html, day, data, statuses):
-    phrase = ", ".join(f"Day{d} {statuses.get(d, '예정')}" for d in range(2, 7))
+    done = [d for d in range(2, 7) if statuses.get(d) == "완료"]
+    todo = [d for d in range(2, 7) if statuses.get(d) != "완료"]
+    done_txt = "/".join(f"Day{d}" for d in done) or "없음"
+    todo_txt = "/".join(f"Day{d}" for d in todo) or "없음"
+    phrase = f"지금은 {done_txt} 완료, {todo_txt} 예정이에요."
     return re.sub(
         r"지금은 Day2/Day3/Day4가 완료이고, Day5는 예정이에요\.",
-        f"지금은 {phrase}이에요.",
+        phrase,
         html,
         count=1,
     )
@@ -720,9 +772,9 @@ def patch_note(html, day, data):
 
 def patch_current_bullet(html, day, statuses):
     unset = [d for d in range(2, 7) if statuses.get(d) == "아직"]
-    text = f"기본은 Day {day}이고"
+    text = f"기본은 Day {day}"
     if unset:
-        text += ", " + "/".join(f"Day{d}" for d in unset) + "은 '아직'"
+        text += "이고, " + "/".join(f"Day{d}" for d in unset) + "은 '아직'"
     text += "이에요. 새 날을 만들면 누적돼요."
     return re.sub(
         r"<li><strong>현재</strong> — [^<]*</li>",
@@ -853,6 +905,7 @@ def replace_row(html, container_id, day, new_row):
 
 def verify_html(html):
     problems = []
+    warnings = []
     for tag in ("div", "section", "table", "details", "ul", "ol"):
         opened = len(re.findall(r"<" + tag + r"[ >]", html))
         closed = len(re.findall(r"</" + tag + r">", html))
@@ -860,7 +913,7 @@ def verify_html(html):
             problems.append(f"<{tag}> 열림 {opened} / 닫힘 {closed}")
     external = re.findall(r'href="(https?://[^"]+)"', html)
     if external:
-        problems.append(f"외부 링크 {len(external)}개")
+        warnings.append(f"기존 외부 링크 {len(external)}개는 그대로 유지돼요: " + ", ".join(external[:3]))
     missing = []
     for href in set(re.findall(r'href="([^"#][^"]*)"', html)):
         if href.startswith(("http://", "https://", "#")):
@@ -870,7 +923,7 @@ def verify_html(html):
             missing.append(href)
     if missing:
         problems.append("없는 로컬 링크: " + ", ".join(sorted(missing)[:5]))
-    return problems
+    return problems, warnings
 
 
 def main(argv=None):
@@ -908,7 +961,9 @@ def main(argv=None):
         "links": content["links"],
     }
     prompt = build_prompt(day, day_date, llm_input)
-    if args.ask_key:
+    if args.api_key_file:
+        api_key = read_api_key_file(args.api_key_file)
+    elif args.ask_key:
         import getpass
 
         api_key = getpass.getpass("LLM API key: ")
@@ -938,7 +993,9 @@ def main(argv=None):
     html = replace_row(html, "allBlockers", day, build_all_blockers(day, data, status))
     html = replace_details(html, "allLinks", day, build_all_links(day, data, status))
 
-    problems = verify_html(html)
+    problems, warnings = verify_html(html)
+    for warning in warnings:
+        print(f"경고: {warning}", file=sys.stderr)
     if problems:
         raise UpdateError("검증에서 문제가 발견되어 쓰지 않았어요:\n- " + "\n- ".join(problems))
 
@@ -953,7 +1010,7 @@ def main(argv=None):
         f"3-1 {len(data['summary_31'])}개, 3-2 {len(data['summary_32'])}개, "
         f"5-1 {len(data['links_51'])}개, 5-2 {len(data['links_52'])}개, 5-3 {len(data['links_53'])}개"
     )
-    print("검증: 태그 짝/로컬 링크/외부 링크 0개 통과")
+    print("검증: 태그 짝/로컬 링크 통과" + (" (외부 링크 경고 포함)" if warnings else ""))
     return 0
 
 
