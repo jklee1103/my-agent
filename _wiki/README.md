@@ -11,7 +11,7 @@
 
 ## 목차
 
-### 본 수업 (1주차 Day 1~4)
+### 본 수업 (1주차 Day 1~6)
 
 | 일자 | 과목 | 파일 |
 |------|------|------|
@@ -20,6 +20,8 @@
 | Day 2 | 주제 선정과 에이전트 팀 | [day2/03-topic.md](day2/03-topic.md) |
 | Day 3 | 검수 단위로 나눠 맡기기 | [day3/04-build.md](day3/04-build.md) |
 | Day 4 | 평가 지표 | [day4/05-eval.md](day4/05-eval.md) |
+| Day 5 | GitHub에 올리고 발표 준비 | [day5/06-github-prep.md](day5/06-github-prep.md) |
+| Day 6 | 발표와 마무리 | [day6/07-presentation.md](day6/07-presentation.md) |
 
 ### Pre-Course 교육 (IPOV 방법론)
 
